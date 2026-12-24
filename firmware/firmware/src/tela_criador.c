@@ -562,7 +562,7 @@ TC void tc_fino(const char *s, int32_t x, int32_t y, uint32_t c)             /* 
 TC int tc_dela(uint32_t t, uint32_t i, uint32_t nota)                           /* esta nota do passo i está aí porque a pessoa tocou? */
 {
     uint32_t j;
-    if (t < NPART && !(cri_estado.trava >> t & 1u) && cri.nusr[i / cri_casa()])       /* VARIA em JUNTO: a faixa responde à tecla nesta casa */
+    if (t < NPART && !(cri_estado.trava >> t & 1u) && cri.az[t][i >> 5] >> (i & 31u) & 1u)       /* VARIA em JUNTO: a faixa responde à tecla nesta casa */
         return 1;
     for (j = 0; j < cri_mn; j++)
         if (cri_m[j].lugar == (i | t << 6) && cri_m[j].nota + (t < NPART ? 12 * cri_estado.oit[t] : 0) == (int32_t)nota)

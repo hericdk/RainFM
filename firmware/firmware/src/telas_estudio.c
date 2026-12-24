@@ -858,7 +858,7 @@ UI_SMALL __attribute__((noinline)) static int es_home2(void)
         k = lista_do_kit(kit), n = KITS_NA_LISTA;
         dir = "KIT";
         tit = kit >= DRUM_USR && kit < DRUM_NOVO ? "SEU KIT" : DRUM_KIT_STYLES[kit];
-        j = kit_fam(k), ng = 4, g = 0;
+        j = kit_fam(k), ng = 4 - BOARD_SMK37, g = 0;
         goto nome;
     }
     if (pos < nf)                                       /* o grupo e o lugar dentro dele */
@@ -887,11 +887,11 @@ UI_SMALL __attribute__((noinline)) static int es_home2(void)
         else
             es_grupo(i, 100);
     }
-    ng = BK_N + (nu != 0u) + (nf != 0u);
+    ng = BK_N - BOARD_SMK37 + (nu != 0u) + (nf != 0u);
     x = 120 - (int32_t)(ng - 1u) * 7;
     for (i = 0, n2 = 0; i < BK_N + 2u; i++) {           /* uma bolinha por grupo. O primeiro é o dos FAVORITOS, uma estrela, só se houver */
         uint32_t q = i ? i - 1u : BK_N + 1u;
-        if ((q == BK_N && !nu) || (!i && !nf))     /* (sem favoritos: sem estrela) */
+        if ((q == BK_N && !nu) || (!i && !nf) || (BOARD_SMK37 && q == BK_USR))     /* (sem favoritos: sem estrela) */
             continue;
         if (q == g)
             j = n2;

@@ -1,6 +1,6 @@
 # RainFM
 
-A free, open firmware for the M-VAVE **FM-1** and **SMK-37 PRO**. Current version: **1.21**, based on **SLOOP 2.8.5**, with the screens in **English** or **Portuguese**.
+A free, open firmware for the M-VAVE **FM-1** and **SMK-37 PRO**. Current version: **1.22**, based on **SLOOP 2.8.5**, with the screens in **English** or **Portuguese**.
 
 - **Play the FM-1 in the browser, and install on either device over USB:** https://hericdk.github.io/RainFM/
 - **How to use it:** [GUIDE.md](GUIDE.md). The SMK-37 PRO buttons in Portuguese: [GUIA-SMK-37-PRO.md](GUIA-SMK-37-PRO.md)
@@ -12,14 +12,14 @@ A free, open firmware for the M-VAVE **FM-1** and **SMK-37 PRO**. Current versio
 
 | Device | Screens in English | Screens in Portuguese |
 |---|---|---|
-| FM-1 | [`rainfm-1.21-fm1-en.fwsc`](release/rainfm-1.21-fm1-en.fwsc) | [`rainfm-1.21-fm1-pt.fwsc`](release/rainfm-1.21-fm1-pt.fwsc) |
-| SMK-37 PRO | [`rainfm-1.21-smk37-en.fwsc`](release/rainfm-1.21-smk37-en.fwsc) | [`rainfm-1.21-smk37-pt.fwsc`](release/rainfm-1.21-smk37-pt.fwsc) |
+| FM-1 | [`rainfm-1.22-fm1-en.fwsc`](release/rainfm-1.22-fm1-en.fwsc) | [`rainfm-1.22-fm1-pt.fwsc`](release/rainfm-1.22-fm1-pt.fwsc) |
+| SMK-37 PRO | [`rainfm-1.22-smk37-en.fwsc`](release/rainfm-1.22-smk37-en.fwsc) | [`rainfm-1.22-smk37-pt.fwsc`](release/rainfm-1.22-smk37-pt.fwsc) |
 
 The sounds and the songs are the same in both languages. **The files of the two devices are not interchangeable.**
 
 ### What has been tested
 
-Version 1.21 passed the tests on the computer and has not been installed on any device yet.
+Version 1.22 passed the tests on the computer and has not been installed on any device yet.
 
 | File | On a real device |
 |---|---|
@@ -54,7 +54,7 @@ With this repository on your computer and only the device connected:
 
 ```bash
 cd firmware
-python3 tools/fm1_install.py ../release/rainfm-1.21-fm1-en.fwsc
+python3 tools/fm1_install.py ../release/rainfm-1.22-fm1-en.fwsc
 ```
 
 For the SMK-37 PRO, check the device, make a backup and install:
@@ -63,7 +63,7 @@ For the SMK-37 PRO, check the device, make a backup and install:
 cd firmware
 python3 tools/smk37_instala.py --info
 python3 tools/smk37_copia.py guardar
-python3 tools/smk37_instala.py ../release/rainfm-1.21-smk37-en.fwsc
+python3 tools/smk37_instala.py ../release/rainfm-1.22-smk37-en.fwsc
 ```
 
 The messages of the SMK-37 PRO programs are partly in Portuguese. More in [the guide](GUIDE.md).
@@ -92,7 +92,7 @@ It runs on RainFM's own algorithm: bass, harmony, lead and drums, composed on th
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="media/en/cria-outra.gif" width="100%" alt="Another song"><br>REC composes another song in the same style. Hold it to clear the track</td>
-<td width="50%" valign="top"><img src="media/en/cria-muda.gif" width="100%" alt="Knob 3"><br>KNOB 3 sets how much the song varies. On JAM, bass, chords and lead answer what you play, in blue</td>
+<td width="50%" valign="top"><img src="media/en/cria-muda.gif" width="100%" alt="Knob 3"><br>KNOB 3 sets how much the song varies. On JAM, bass, chords and lead answer what you play. What your key changed shows in blue</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="media/en/cria-canta.gif" width="100%" alt="SING"><br>SING, the last one on the list: a face sings made-up syllables, alone or with a choir</td>
@@ -105,6 +105,13 @@ It runs on RainFM's own algorithm: bass, harmony, lead and drums, composed on th
 Hold **HOME** to open the menu (**PATCH** on the SMK-37 PRO). It opens on **HELP**: press OCT+ to go in, then press any button or turn any knob to see what it does.
 
 <img src="media/en/ajuda.gif" width="480" alt="The help screen">
+
+## New in 1.22
+
+- **Favorites stay after you switch off**, and there is room for 20 (it was 16). After adding one, stop the song and wait about 5 seconds before switching off
+- Song maker, on JAM: only the notes your key changed show in blue
+- SMK-37 PRO: the empty USR slots left the lists of sounds and kits. On the FM-1 they stay
+- The ride cymbal of the recorded kits is 0.05 s shorter
 
 ## New in 1.21
 
@@ -142,7 +149,7 @@ Two sounds can share one track, one for each hand.
 
 ## Each kind of sound has its own drawing
 
-There are 190 sounds. Here are eight, recorded from the real firmware. The voice says "chuva", Portuguese for rain.
+There are 190 sounds on the FM-1 and 186 on the SMK-37 PRO. Here are eight, recorded from the real firmware. The voice says "chuva", Portuguese for rain.
 
 <table>
 <tr>
@@ -223,10 +230,10 @@ Hold FX and a key. The effect lasts while the key is down, on the whole song. Al
 All four files come from this one source. Built from it on 2026-12-24 (UTC), they are identical to the ones in `release/`; the build date is inside the file, so on another day the sha256 changes.
 
 ```
-49c935da994e27e3dac66c4197c009e5a4344c1d364536ab3bc1f83ba0d4a506  rainfm-1.21-fm1-en.fwsc
-929f90264c72644a3d1f4b68e024830e6060a7fa01a6494693e41d7df981157e  rainfm-1.21-fm1-pt.fwsc
-3c8ca6418fa89c5e613439927ea4d305d2131d08f76283ebee71acf5c4a707ee  rainfm-1.21-smk37-en.fwsc
-91e1e64b81c4854b076c657dd74601d7cbdee8c23456f6b9ef3ea929d1531e12  rainfm-1.21-smk37-pt.fwsc
+dd0e86f5a95bc60e2b6ea8f5bbec3489decd4e276fd0e425521fe7ad949c2d7a  rainfm-1.22-fm1-en.fwsc
+f366d318e225d3e9fbf02e2db91c607824cafe19c0e34550c025d7d18a272be7  rainfm-1.22-fm1-pt.fwsc
+35b816f39469d7dba6157b5cf1c40fc3519eede28f1548680c0405a257ebefc4  rainfm-1.22-smk37-en.fwsc
+d5697c981e262e155333956e386d2c87157d41bfe626983b69dc563087e41f8d  rainfm-1.22-smk37-pt.fwsc
 ```
 
 ## Credits

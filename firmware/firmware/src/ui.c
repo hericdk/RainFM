@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "RainFM 1.21"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
+#define FELUCCA_VERSION "RainFM 1.22"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
                                         * O menu SOBRE mostra o que vem depois do nome (telas_ritmo.c ri_sobre: + 7) */
 #endif
 static void project_save(uint32_t slot);
@@ -117,7 +117,7 @@ UI_SMALL static void kit_gira(int32_t s)         /* PRESETS na faixa de bateria:
 UI_SMALL static uint32_t kit_fam(uint32_t p)     /* o lugar p da lista: 0 fábrica, 1 USR, 2 SYN, 3 os do chuvaFM */
 {
     uint32_t k = kit_da_lista(p);
-    return k < DRUM_USR ? 0u : k < DRUM_SYN ? 1u : k < DRUM_NOVO ? 2u : 3u;
+    return k < DRUM_USR ? 0u : k < DRUM_SYN ? 1u : k < DRUM_NOVO ? 2u - BOARD_SMK37 : 3u - BOARD_SMK37;
 }
 UI_SMALL static void kit_grupo(int32_t d)        /* o primeiro kit do grupo seguinte, ou do anterior (como preset_grupo) */
 {
@@ -905,9 +905,14 @@ static const struct { uint8_t kind, e, lugar, tela; const char *name; } BANK[] =
     {BK_FX, ENGI_NOISE, 174, DES(CHUVA), "RAIN"}, {BK_FX, ENGI_NOISE, 230, DES(CHUVA), "TEMPESTADE"}, 
     {BK_FX, ENGI_NOISE, 175, DES(MAR), "OCEAN"}, {BK_FX, ENGI_NOISE, 176, DES(VENTO), "VENTO"},
     {BK_FX, ENGI_NOISE, 177, DES(DISCO), "VINYL"}, {BK_FX, ENGI_NOISE, 179, DES(RADIO), "RADIO"}, {BK_FX, ENGI_NOISE, 178, DES(SOBE), "RISER"},
+#if !BOARD_SMK37                                    /* (1.22) o SMK-37 não tem as gavetas USR: nada delas na lista */
     {BK_USR, 4, 181, 0, "USR1 SOM"}, {BK_USR, 4, 182, 0, "USR2 SOM"}, {BK_USR, 4, 183, 0, "USR3 SOM"}, {BK_USR, 4, 184, 0, "USR4 SOM"},
+#endif
 #if FELUCCA_SLICE
-    {BK_FX, ENGI_SLICE, 240, 0, "BREAK 16"}, {BK_FX, ENGI_SLICE, 241, 0, "CHOP 8"}, {BK_FX, ENGI_SLICE, 242, 0, "REVERSE"}, {BK_FX, ENGI_SLICE, 243, 0, "USR SLICE"},
+    {BK_FX, ENGI_SLICE, 240, 0, "BREAK 16"}, {BK_FX, ENGI_SLICE, 241, 0, "CHOP 8"}, {BK_FX, ENGI_SLICE, 242, 0, "REVERSE"},
+#if !BOARD_SMK37
+    {BK_FX, ENGI_SLICE, 243, 0, "USR SLICE"},
+#endif
 #endif
 };
 #define NBANK (sizeof BANK / sizeof BANK[0])
@@ -976,11 +981,10 @@ UI_SMALL static const char *base_kind(uint32_t n) { return n < NBANK ? BANK_KIND
 /* SLOOP 2.7: favourites (PRESETS page, KNOB 4): up to 16 sounds at the top of the PRESETS list, kept in the FM-1's
  * settings (project.c, the settings' side record). An entry: a factory sound, its BANK index; a user preset, FAV_USER |
  * its slot (an erased one is left out of the list). Program Change keeps the list without them (pc_poll) */
-#define FAV_N 16u
+#define FAV_N 20u
 #define FAV_NONE 0xFFFFu
 #define FAV_USER 0x8000u
-static uint16_t fav[FAV_N] = {FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE,
-                              FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE, FAV_NONE};
+static uint16_t fav[FAV_N] = {[0 ... FAV_N - 1u] = FAV_NONE};
 static uint8_t fav_dirty;                            /* changed since the settings were written */
 static int8_t fav_at = -1;                           /* the favourite the selected track's sound was loaded from */
 UI_SMALL static uint32_t fav_list(uint32_t *b)                /* the favourites as base list indices, in order */
@@ -1034,7 +1038,7 @@ UI_SMALL static void fav_toggle(int add)                      /* KNOB 4 on the P
         for (i = 0; i < FAV_N && fav[i] != FAV_NONE; i++)
             ;
         if (i == FAV_N) {
-            ui_message("16 FAVORITOS: CHEIO");
+            ui_message("20 FAVORITOS: CHEIO");
             return;
         }
         fav[i] = (uint16_t)key;
@@ -1064,12 +1068,14 @@ static uint8_t knob_conj, knob_meu[4];
 typedef struct {
     theme_t th;
     uint32_t fmagic;
-    uint16_t fav[FAV_N];
+    uint16_t fav[16];
     uint32_t fcrc;
     uint32_t kmagic;
     uint8_t k[8];                                   /* o conjunto, as quatro funções, 3 livres */
     uint32_t kcrc;
+    uint16_t fav2[FAV_N - 16u];                     /* (1.22) do 17º em diante. Uma versão antiga deixa aqui a memória apagada, que é FAV_NONE */
 } side_rec_t;
+#define SIDE_FAV(r, i) (*((i) < 16u ? &(r)->fav[i] : &(r)->fav2[(i) - 16u]))
 /* (0.5) os lugares, na lista da 0.4, dos sons que saíram: NZ ARCADE, SCRATCH, NZ METAL, HISS, NZ SNARE, BITCRUSH (tests/retorno05_pedidos.mjs
  * confere). Os favoritos guardam o lugar na lista e são gravados com os números da 0.4: ela abre */
 static const uint8_t FAV_FORA[6] = {89, 172, 180, 182, 184, 185};
@@ -1094,7 +1100,7 @@ UI_SMALL static void side_fill(side_rec_t *r)                /* what the setting
         r->th = theme;
     r->fmagic = FAVS_MAGIC;
     for (i = 0; i < FAV_N; i++)                     /* (0.5) guardado com os números da 0.4 */
-        r->fav[i] = fav[i] < FAV_USER ? (uint16_t)fav_04(fav[i] < NBANK ? BANK[fav[i]].lugar : fav[i]) : fav[i];
+        SIDE_FAV(r, i) = fav[i] < FAV_USER ? (uint16_t)fav_04(fav[i] < NBANK ? BANK[fav[i]].lugar : fav[i]) : fav[i];
     r->fcrc = st_crc32(&r->fmagic, 4u + sizeof r->fav);
     r->kmagic = KNB_MAGIC;
     r->k[0] = knob_conj;
@@ -1111,7 +1117,7 @@ UI_SMALL __attribute__((noinline)) static void side_take(side_rec_t *r)         
         uint32_t i;
         memset(fav, 0xFF, sizeof fav);                  /* (todos FAV_NONE) */
         for (i = 0; i < FAV_N; i++) {
-            uint32_t k, f = r->fav[i];
+            uint32_t k, f = SIDE_FAV(r, i);
             if (r->fmagic == FAVS_V1 && f < 190u)       /* (um som de fábrica: o lugar dele na lista nova) */
                 f += (f >= 72u) + (f >= 96u);
             f += f == LUGAR_ACORDEAO;                   /* (0.5) o som que saiu some dos favoritos; os outros, no lugar de agora */
@@ -1163,6 +1169,10 @@ UI_SMALL static int preset_go_to(track_t *t, uint32_t n)
         bank_resolve();
     total = NBANK + up_count();
     k = banco_do_lugar(n);                           /* (0.5: o número do som, não a posição; do 185 em diante, os seus) */
+#if BOARD_SMK37
+    if (k == NBANK && n < 185u)                      /* (os números dos USR: nada muda) */
+        return 1;
+#endif
     n = k < NBANK ? k : n - 185u + NBANK;
     if (n >= total)
         return 1;

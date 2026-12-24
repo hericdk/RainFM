@@ -1,13 +1,13 @@
-# RainFM 1.21: install, go back, use
+# RainFM 1.22: install, go back, use
 
 > **The first part is only for the M-VAVE FM-1.** Never install an FM-1 file on a SMK-37 or on any other device. The SMK-37 PRO has its own file and its own section, [at the end](#smk-37-pro).
 
-RainFM 1.21 comes in two files that differ only in the text on the screen. The sounds are the same, and so are the songs, the settings and the sound numbers. You can change from one language to the other whenever you like: install the other file on top.
+RainFM 1.22 comes in two files that differ only in the text on the screen. The sounds are the same, and so are the songs, the settings and the sound numbers. You can change from one language to the other whenever you like: install the other file on top.
 
 | File | Screen language |
 |---|---|
-| `../release/rainfm-1.21-fm1-en.fwsc` | English |
-| `../release/rainfm-1.21-fm1-pt.fwsc` | Portuguese |
+| `../release/rainfm-1.22-fm1-en.fwsc` | English |
+| `../release/rainfm-1.22-fm1-pt.fwsc` | Portuguese |
 
 Third-party firmware is at your own risk and comes with no warranty.
 
@@ -45,7 +45,7 @@ Installing does not erase your songs. The backup is there in case something goes
 cd firmware && python3 tools/chuvafm_copia.py guardar
 ```
 
-It ends with a list of what was saved and the name of the file, inside `RainFM-backups`, in your home folder. Backups made with RainFM 0.5 also work with 1.21, in both languages.
+It ends with a list of what was saved and the name of the file, inside `RainFM-backups`, in your home folder. Backups made with RainFM 0.5 also work with 1.22, in both languages.
 
 **Saved:** the current song, parts A to D, the song order, your sounds, FM6 sounds, SYN kits, slots USR1 to USR4, MIDI, colors and settings. **Not saved:** the HOME KNOBS choice and songs imported for the FM1 Quest games.
 
@@ -72,7 +72,7 @@ If this does not work, stop here.
 ## 3. Install
 
 ```bash
-cd firmware && python3 tools/fm1_install.py ../release/rainfm-1.21-fm1-en.fwsc
+cd firmware && python3 tools/fm1_install.py ../release/rainfm-1.22-fm1-en.fwsc
 ```
 
 1. The program shows the file and the device, and asks `Install?`. Type `y` and press Enter.
@@ -86,10 +86,10 @@ Then unplug the USB cable and plug it back in once, so the Mac finds the audio i
 **How to know it worked**
 
 - When it turns on, the name **RainFM** appears over a train at night, in the rain. The scene is different each time.
-- Hold HOME, turn SELECT to **SYS** and turn KNOB 3 (**ABOUT**) to the right. It should say VERSION **1.21**.
+- Hold HOME, turn SELECT to **SYS** and turn KNOB 3 (**ABOUT**) to the right. It should say VERSION **1.22**.
 - Your parts and sounds are still there. Save a part, turn it off and on, and see that it stays.
 
-RainFM 0.5, 1.0, 1.1, 1.2 and 1.21 and some versions of Sloop answer `FM-1_900` to `--info`, so check the version on the screen.
+RainFM 0.5, 1.0, 1.1, 1.2, 1.21 and 1.22 and some versions of Sloop answer `FM-1_900` to `--info`, so check the version on the screen.
 
 ## 4. Go back to Sloop
 
@@ -134,7 +134,7 @@ The memory chip in newer FM-1 units (UC25HQ80) needs RainFM or Sloop 2.8.5. Olde
 - **PRESETS** changes the track sound almost anywhere. On the drums, it changes the kit. In SEQ, on the notes, it zooms.
 - **SELECT** changes the tempo on the main screen and the sound group on the sound screen.
 - **EFFECT:** to the left, DARK (the filter closes). To the right, REV (more reverb). In the middle, NORMAL.
-- **CHORD:** one key plays a chord in the track's scale. **FAVORITE:** to the right adds the sound to your favorites (up to 16), to the left removes it. **VOLUME:** the track volume.
+- **CHORD:** one key plays a chord in the track's scale. **FAVORITE:** to the right adds the sound to your favorites (up to 20), to the left removes it. Before switching off, stop the song and wait about 5 seconds, so that they are saved. **VOLUME:** the track volume.
 - On the drums, knobs 2 and 3 are **RATCHET** (each hit plays 2, 3 or 4 times) and **REPEAT** (hold a key and it repeats).
 - Hold **SEL** on the sound screen: PRESETS jumps between groups and ALGORITHM between engines.
 - **OCT-** and **OCT+** move the keyboard. Both together go back to the middle.
@@ -182,7 +182,7 @@ Brazilian styles keep their own names. NORTHEAST and BAHIA are regions of Brazil
 | REC (hold 2 seconds) | clears the selected track, which becomes yours. EDIT + OCT- brings it back |
 | RANDOM | the song number. The same number always gives the same song |
 | KEY | changes the key |
-| VARY | how much the song changes by itself on each pass: NOTHING, LITTLE, MID, LOTS or ALL. Last comes **JAM**: play one track, and bass, chords and lead answer in the scale and in time, in blue. Each key remakes the next bar (half a bar in some styles). A locked track does not answer |
+| VARY | how much the song changes by itself on each pass: NOTHING, LITTLE, MID, LOTS or ALL. Last comes **JAM**: play one track, and bass, chords and lead answer in the scale and in time. What your key changed shows in blue. Each key remakes the next bar (half a bar in some styles). A locked track does not answer |
 | TEMPO | 40 to 240 |
 | Keys | your note plays at once and joins the selected track, at the nearest beat, in blue. It takes the place of the note that was there. Keys pressed together become a chord, and drums add up |
 | ALGORITHM, PRESETS | pick a track, change its sound |
@@ -297,19 +297,19 @@ Only the name changes. The place in the list, the MIDI number and your songs sta
 | SUSSURRO | WHISPER | TEMPESTADE | STORM |
 | FALA | SPEECH | VENTO | WIND |
 
-There are 190 sounds and 39 drum kits.
+There are 190 sounds and 39 drum kits on the FM-1, and 186 sounds and 34 kits on the SMK-37 PRO, which has no USR1 to USR4 in its lists.
 
 ## What has been proven and what has not
 
-- **RainFM 1.21 was tested only on the computer.** It has not been installed on any device yet.
+- **RainFM 1.22 was tested only on the computer.** It has not been installed on any device yet.
 - Installing over the cable, the backup, and earlier RainFM versions were used on a real FM-1. **The English file was tested only on the computer**, with the same code: every screen, page, value and help page, random button presses, and a comparison of the sound with the Portuguese file, sample by sample.
-- Not yet proven on the device: RainFM 1.21 opening what 0.5 saved (it does on the computer), rescue with OCT-, putting a backup back, returning to Sloop from RainFM 1.21, and pulling the cable out for real during an installation.
+- Not yet proven on the device: RainFM 1.22 opening what 0.5 saved (it does on the computer), favorites staying after switching off, rescue with OCT-, putting a backup back, returning to Sloop from RainFM 1.22, and pulling the cable out for real during an installation.
 
 So make the backup and test the way out before you install.
 
 # SMK-37 PRO
 
-RainFM 1.21 for the M-VAVE SMK-37 PRO is a separate file. It shares the sounds, the song maker and the pages of the FM-1 version, and adds the pads, the extra knobs, the faders and the wheels.
+RainFM 1.22 for the M-VAVE SMK-37 PRO is a separate file. It shares the sounds, the song maker and the pages of the FM-1 version, and adds the pads, the extra knobs, the faders and the wheels.
 
 > The FM-1 file and the SMK-37 PRO file are not interchangeable. Always use the programs named `smk37_` below: they refuse a file or a device of the wrong model before sending anything.
 
@@ -321,14 +321,14 @@ Stop the song, connect only the SMK-37 PRO, and close every other program that u
 cd firmware
 python3 tools/smk37_instala.py --info
 python3 tools/smk37_copia.py guardar
-python3 tools/smk37_instala.py ../release/rainfm-1.21-smk37-en.fwsc
+python3 tools/smk37_instala.py ../release/rainfm-1.22-smk37-en.fwsc
 ```
 
 1. `--info` only asks for the name. The answer has to start with `SMK-37 Pro`.
 2. `guardar` makes the backup. It works with RainFM, SLOOP PRO and Snoop37.
 3. The last line installs, after you type `y`. Do not unplug it or turn it off while it is `writing`.
 
-The Portuguese file is `../release/rainfm-1.21-smk37-pt.fwsc`. You can change from one to the other.
+The Portuguese file is `../release/rainfm-1.22-smk37-pt.fwsc`. You can change from one to the other.
 
 **To go back to SLOOP PRO:** make another backup and install its file with the program its author recommends.
 

@@ -87,6 +87,7 @@ static struct cri_s {
     uint8_t fx[3][9], fx0[3][9];           /* os efeitos da faixa agora, e como o som os trouxe: diferente (ou 255), a pessoa mexeu, e fica */
     cri_casa_t casas[8];
     uint8_t usr[8][4], nusr[8], casa;      /* VARIA em JUNTO: as notas da pessoa, por casa; a última casa que recebeu */
+    uint32_t az[NPART + 1u][2];                /* .. e, um bit por passo, onde elas mudaram a faixa (tela_criador.c) */
     uint8_t des[3][CRI_P];                 /* os desenhos de baixo, acorde e solo desta volta */
     cri_linha_t lin[16];
     uint8_t nlin, temp[16];
@@ -1080,6 +1081,13 @@ CRI void cri_escreve(uint32_t t, uint32_t ini, uint32_t ate)
     }
     memcpy(b, f->step, sizeof b);
     cri_passos(t, b, ini, ate);
+    for (uint32_t i = ini; i < ate; i++) {                         /* VARIA em JUNTO: em azul, só o que a tecla mudou */
+        uint32_t m = 1u << (i & 31u), *z = &cri.az[t][i >> 5];
+        if (!CRI_NUSR(i / cri_casa()))
+            *z &= ~m;
+        else if (i / cri_casa() == cri.casa && (memcmp(b[i].note, f->step[i].note, 4) || b[i].time != f->step[i].time))
+            *z |= m;
+    }
     fm1_irq_off();
     memcpy(f->step + ini, b + ini, (ate - ini) * sizeof *b);
     fm1_irq_on();

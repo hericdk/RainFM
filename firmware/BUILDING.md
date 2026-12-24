@@ -19,7 +19,7 @@ You need Python 3 with Pillow, Node.js, Docker (on macOS; Linux x86-64 runs the 
 ./compilar.sh --idioma en --placa smk37        # SMK-37 PRO, English
 ```
 
-The package comes out in `build/rainfm-1.21-<device>-<language>.fwsc`. Nothing is written to a device. The build date (UTC) goes into the file. The English texts are in `idiomas/`.
+The package comes out in `build/rainfm-1.22-<device>-<language>.fwsc`. Nothing is written to a device. The build date (UTC) goes into the file. The English texts are in `idiomas/`.
 
 For the browser version, after that build, with `pip install ziglang`:
 

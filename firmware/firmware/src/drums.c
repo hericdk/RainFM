@@ -22,6 +22,9 @@
  * a user sample slot as a kit (the web editor's DRUM KIT: a sound per lane, zone lo..hi = the lane's note),
  * and USR3+4: one kit over the slots USR3 and USR4 (a lane's sound in either) */
 #define DRUM_SAMPLED 5u
+#ifndef BOARD_SMK37
+#define BOARD_SMK37 0                             /* (nas contas de fora do pré-processador) */
+#endif
 #define DRUM_USR (DRUM_SAMPLED + DS_NKITS)
 #define DRUM_PAIR (DRUM_USR + SMP_USER_SLOTS)   /* USR3+4: one kit in two slots (the editor splits it), ~15 s */
 #define DRUM_SYN (DRUM_PAIR + 1u)                /* SLOOP 2.5: SYN1..SYN4, your synthesised kits (drum_synth.c dsu) */
@@ -33,10 +36,11 @@
  * 0.5: onze kits de fábrica saíram (gen_drumkits.py SAI). O número de cada um toca e mostra o par que fica, e a lista o pula */
 #define KIT_NBR 4u                                /* os novos que aparecem */
 #define TEM_KIT_LISTA                             /* (ui.c) */
-#define KITS_NA_LISTA (DRUM_KITS - (DS_NNOVOS - KIT_NBR) - (DS_NKITS - DS_NFICA))
+#define KITS_NA_LISTA (DRUM_KITS - (DS_NNOVOS - KIT_NBR) - (DS_NKITS - DS_NFICA) - (BOARD_SMK37 ? SMP_USER_SLOTS + 1u : 0u))   /* (1.22: o SMK-37 sem os USR) */
 static uint32_t kit_fica(uint32_t kit)            /* o kit que a lista mostra no lugar deste */
 {
     return kit >= DRUM_NOVO + KIT_NBR ? kit == DRUM_NOVO + KIT_NBR ? 27u : DRUM_SAMPLED :
+           BOARD_SMK37 && kit >= DRUM_USR && kit < DRUM_SYN ? DRUM_SAMPLED :
            kit >= DRUM_SAMPLED && kit < DRUM_USR ? DRUM_SAMPLED + DS_PAR[kit - DRUM_SAMPLED] : kit;
 }
 static uint32_t kit_da_lista(uint32_t pos)
