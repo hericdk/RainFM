@@ -32,9 +32,13 @@ If something goes wrong:
 
 ## What is in it
 
-| |  | |
-|:-:|:-:|:-:|
-|![abertura](media/abertura.gif)<br>The opening changes every time you switch it on|![criador](media/criador.gif)<br>The creator builds tunes in 45 styles|![mesa](media/mesa.gif)<br>The mixer: it rains harder on the louder track|
+<table>
+<tr>
+<td width="33%" valign="top"><img src="media/abertura.gif" width="100%" alt="abertura"><br>The opening changes every time you switch it on</td>
+<td width="33%" valign="top"><img src="media/criador.gif" width="100%" alt="criador"><br>The creator builds tunes in 45 styles</td>
+<td width="33%" valign="top"><img src="media/mesa.gif" width="100%" alt="mesa"><br>The mixer: it rains harder on the louder track</td>
+</tr>
+</table>
 
 Two sounds can share one track, one for each hand. To hear a finished tune: press HOME twice, then PLAY twice.
 
@@ -42,20 +46,43 @@ Two sounds can share one track, one for each hand. To hear a finished tune: pres
 
 There are 190 sounds. Here are eight, recorded from the real firmware. The voice says "chuva", Portuguese for rain: [hear it](https://hericdk.github.io/RainFM/#ouvir).
 
-| |  |  | |
-|:-:|:-:|:-:|:-:|
-|![voz](media/voz.gif)<br>FALA: spell on the keys and it says the word. Here, “chuva”, Portuguese for rain|![piano](media/piano.gif)<br>PIANO: the instrument, with the strings that sound|![violao](media/violao.gif)<br>VIOLAO: a guitar, each string shakes on its note|![sanfona](media/sanfona.gif)<br>SANF CHEIA: an accordion, the bellows open and close|
-|![lencol](media/lencol.gif)<br>808 BOOM: the sheet sinks where the bass lands|![areia](media/areia.gif)<br>STEEL PAN: sand on a plate, each note makes a figure|![globo](media/globo.gif)<br>WARM PAD: a globe that ripples|![mar](media/mar.gif)<br>OCEAN: the sea and the moon|
+<table>
+<tr>
+<td width="25%" valign="top"><img src="media/voz.gif" width="100%" alt="voz"><br>FALA: spell on the keys and it says the word. Here, “chuva”, Portuguese for rain</td>
+<td width="25%" valign="top"><img src="media/piano.gif" width="100%" alt="piano"><br>PIANO: the instrument, with the strings that sound</td>
+<td width="25%" valign="top"><img src="media/violao.gif" width="100%" alt="violao"><br>VIOLAO: a guitar, each string shakes on its note</td>
+<td width="25%" valign="top"><img src="media/sanfona.gif" width="100%" alt="sanfona"><br>SANF CHEIA: an accordion, the bellows open and close</td>
+</tr>
+<tr>
+<td width="25%" valign="top"><img src="media/lencol.gif" width="100%" alt="lencol"><br>808 BOOM: the sheet sinks where the bass lands</td>
+<td width="25%" valign="top"><img src="media/areia.gif" width="100%" alt="areia"><br>STEEL PAN: sand on a plate, each note makes a figure</td>
+<td width="25%" valign="top"><img src="media/globo.gif" width="100%" alt="globo"><br>WARM PAD: a globe that ripples</td>
+<td width="25%" valign="top"><img src="media/mar.gif" width="100%" alt="mar"><br>OCEAN: the sea and the moon</td>
+</tr>
+</table>
 
 ## The effects
 
 Press FX to go from one screen to the next.
 
-| |  |  | |
-|:-:|:-:|:-:|:-:|
-|![vcf](media/vcf.gif)<br>VCF: the filter. Muffles, or takes out the bass|![dly](media/dly.gif)<br>DLY: an echo for the whole song, in time|![orbita](media/orbita.gif)<br>ÓRBITA: grains of the sound, circling. Styles: grain, mosaic, reverse and cloud|![eclipse](media/eclipse.gif)<br>ECLIPSE: old-record dust, a dip on every kick and a filter, on the whole song|
-|![efeitos](media/efeitos.gif)<br>EFEITOS: reverb, chorus, echo and drive for the track|![sala](media/sala.gif)<br>SALA E CORO: the size of the room and the swirl of the chorus|![pedal](media/pedal.gif)<br>PEDAL: soft, hard, fold, fuzz, crush, phaser, flanger or chorus|![mistura](media/mistura.gif)<br>MISTURA: how much of the pedal you hear|
-|![textura](media/textura.gif)<br>TEXTURA: a background of rain, wind, waves, vinyl, tape or radio|![fatiador](media/fatiador.gif)<br>FATIADOR: chops or stutters the sound in time|
+<table>
+<tr>
+<td width="25%" valign="top"><img src="media/vcf.gif" width="100%" alt="vcf"><br>VCF: the filter. Muffles, or takes out the bass</td>
+<td width="25%" valign="top"><img src="media/dly.gif" width="100%" alt="dly"><br>DLY: an echo for the whole song, in time</td>
+<td width="25%" valign="top"><img src="media/orbita.gif" width="100%" alt="orbita"><br>ÓRBITA: grains of the sound, circling. Styles: grain, mosaic, reverse and cloud</td>
+<td width="25%" valign="top"><img src="media/eclipse.gif" width="100%" alt="eclipse"><br>ECLIPSE: old-record dust, a dip on every kick and a filter, on the whole song</td>
+</tr>
+<tr>
+<td width="25%" valign="top"><img src="media/efeitos.gif" width="100%" alt="efeitos"><br>EFEITOS: reverb, chorus, echo and drive for the track</td>
+<td width="25%" valign="top"><img src="media/sala.gif" width="100%" alt="sala"><br>SALA E CORO: the size of the room and the swirl of the chorus</td>
+<td width="25%" valign="top"><img src="media/pedal.gif" width="100%" alt="pedal"><br>PEDAL: soft, hard, fold, fuzz, crush, phaser, flanger or chorus</td>
+<td width="25%" valign="top"><img src="media/mistura.gif" width="100%" alt="mistura"><br>MISTURA: how much of the pedal you hear</td>
+</tr>
+<tr>
+<td width="25%" valign="top"><img src="media/textura.gif" width="100%" alt="textura"><br>TEXTURA: a background of rain, wind, waves, vinyl, tape or radio</td>
+<td width="25%" valign="top"><img src="media/fatiador.gif" width="100%" alt="fatiador"><br>FATIADOR: chops or stutters the sound in time</td>
+</tr>
+</table>
 
 ### 27 touch effects
 
