@@ -48,6 +48,9 @@ SDK_SHA256 = {
 }
 
 PRODUCT = "FM-1_900"                # package identity; release builds are FM-1_9XY
+PLACA = "fm1"                       # --placa smk37: o SMK-37 PRO, em build/smk37/ (os arquivos do FM-1 não mudam)
+MODELOS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # o mesmo teclado com três nomes
+PLACA_DEFS = []                     # o FM-1 não ganha opção nenhuma: sai byte a byte igual
 VERSION = None                      # FELUCCA_VERSION for release builds (default: firmware/src/ui.c)
 
 
@@ -104,7 +107,7 @@ def generate():
             [tools / "gen_drumkits.py", GEN / "felucca_drumkits.h"],
             [tools / "gen_fm6_patches.py", GEN / "felucca_fm6.h"],
             [tools / "gen_tela_fonte.py", GEN / "tela_fonte.h"],
-            [tools / "gen_ajuda.py", GEN / "ajuda_texto.h"],
+            [tools / "gen_ajuda.py", GEN / "ajuda_texto.h", *(["--smk37"] if PLACA == "smk37" else [])],
             [tools / "gen_logo.py", GEN / "sloop_logo.h"]]
     procs = [subprocess.Popen([sys.executable, *map(str, c)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True) for c in cmds]
@@ -152,7 +155,7 @@ def ldr_wrap(image):
 def build_loader():
     LDR.mkdir(parents=True, exist_ok=True)
     src = FW / "loader"
-    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src"]
+    flags = [*CFLAGS, *PLACA_DEFS, "-Ifirmware/hal", "-Ifirmware/src"]
     tc_all(("cc", "-c", src / "crt0_ldr.S", "-o", LDR / "crt0_ldr.o"),
            ("cc", *flags, "-c", src / "loader.c", "-o", LDR / "loader.o"))
     elf = LDR / "loader.elf"
@@ -181,7 +184,7 @@ def build_loader():
 # ---- app
 
 def build_app():
-    flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
+    flags = [*CFLAGS, *PLACA_DEFS, "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_CDC", "FELUCCA_UART",
                  "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_CPU1", "FELUCCA_LOGO_TEXT"):
         v = os.environ.get(flag)    # unset: the default in firmware/src/felucca.c
@@ -196,7 +199,14 @@ def build_app():
            ("cc", "-c", FW / "hal" / "fm1_cpu1.S", "-o", OUT / "fm1_cpu1.o"),
            ("cc", *flags, "-c", FW / "src" / "felucca.c", "-o", OUT / "felucca.o"))
     elf = OUT / "felucca.elf"
-    tc("pi32v2/bin/ld", "-T", FW / "app.ld", OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o",
+    ld = FW / "app.ld"
+    if PLACA != "fm1":                # o mesmo mapa, com o tamanho da vaga do SMK-37
+        txt = ld.read_text()
+        if txt.count("LENGTH = 0x8DFBC") != 1:
+            raise SystemExit("app.ld: não achei o tamanho da vaga (XIP LENGTH)")
+        ld = OUT / "app_smk37.ld"
+        ld.write_text(txt.replace("LENGTH = 0x8DFBC", f"LENGTH = 0x{APP_SLOT:X}"))
+    tc("pi32v2/bin/ld", "-T", ld, OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o",
        OUT / "fm1_cpu1.o", OUT / "felucca.o", "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin"):
         (OUT / sect).unlink(missing_ok=True)
@@ -315,19 +325,33 @@ def mmio_check():
 
 
 def main():
-    global PRODUCT, VERSION
+    global PRODUCT, VERSION, PLACA, PLACA_DEFS, APP_SLOT, OUT, LDR
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_9XY, version string X.Y")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
+    ap.add_argument("--placa", choices=sorted(fm1pkg_make.PLACAS), default="fm1", help="o aparelho (padrão: fm1)")
+    ap.add_argument("--modelo", choices=sorted(MODELOS), default="pro", help="smk37: o nome na etiqueta (padrão: pro)")
     a = ap.parse_args()
+    PLACA = a.placa
+    prefixo = "FM-1_9"
+    if PLACA == "smk37":
+        fm1pkg_make.escolhe_placa(PLACA)
+        APP_SLOT = fm1pkg_make.APP_SLOT
+        OUT = OUT / "smk37"
+        LDR = OUT / "loader"
+        PLACA_DEFS = ["-DBOARD_SMK37=1", f'-DSMK_MODELO="{MODELOS[a.modelo]}"']
+        prefixo = MODELOS[a.modelo] + "_9"
+        PRODUCT = prefixo + "00"
     name = "chuvafm.fwsc"
     if a.release:                   # one digit each: the identity has room for two
         m = re.fullmatch(r"(\d)\.(\d)(-[A-Za-z0-9]+)?", a.release)
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y or X.Y-suffix, one digit each")
-        PRODUCT = "FM-1_9" + m[1] + m[2]
+        PRODUCT = prefixo + m[1] + m[2]
         VERSION = a.release.upper() if "BETA" in a.release.upper() else a.release.upper() + " BETA"
         name = f"rainfm-{a.release}.fwsc"          # (0.5: o nome novo no arquivo de instalar; build/chuvafm.* fica)
+    if PLACA == "smk37":
+        name = f"rainfm-smk37-{a.modelo}-{a.release or 'teste'}.fwsc"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:

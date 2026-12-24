@@ -43,6 +43,9 @@ UI_SMALL static void layers_init(void)
         ly_bit[l] = 1u << panel.btn[LAYER_BTN[l]];
     dyn_bit[0] = 1u << panel.btn[B_OCTDN];
     dyn_bit[1] = 1u << panel.btn[B_OCTUP];
+#if BOARD_SMK37
+    ly_bit[LY_ROLL] |= 1u << SMK_L_REPETE;              /* NOTE REPEAT seguro: a mesma camada */
+#endif
     ft_btn_mask = 1u << panel.btn[B_REC];
     ft_drop_mask = 1u << panel.btn[B_PLAY];
     ui.lock_par = P_ED_FLT;                             /* the lock parameter until a sound knob is turned */

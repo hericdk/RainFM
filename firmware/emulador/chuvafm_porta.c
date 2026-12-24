@@ -57,6 +57,9 @@ WASM_EXPORT("emu_init") void emu_init(void)
     lcd_init();
     fm1_input_init();
     fm1_adc_init();
+#if BOARD_SMK37
+    emu_repouso();
+#endif
     panel_init();
     emu_felucca_init();
     abertura(2600);                              /* (a página mostra um quadro da abertura até emu_start) */
@@ -99,6 +102,7 @@ WASM_EXPORT("emu_chuva") void emu_chuva(uint32_t q) { sl_qual = q % 6u; }       
 
 /* o que os dedos seguram, mais os botões segurados por MIDI (hal/fm1_input.h lê fm1_remote_btn como contato fechado) */
 static uint32_t emu_dedos;
+#if !BOARD_SMK37
 static void emu_botoes(void)
 {
     uint32_t b = (emu_dedos | fm1_remote_btn) & 0x3FFFu, pb = fm1_in.buttons;
@@ -106,12 +110,15 @@ static void emu_botoes(void)
     fm1_in.pressed |= b & ~pb;
     fm1_in.released |= pb & ~b;
 }
+#endif
 
 WASM_EXPORT("emu_frame") void emu_frame(void)   /* uma volta do laço de main.c */
 {
     if (emu_parado)
         return;
+#if !BOARD_SMK37
     emu_botoes();
+#endif
     if (fm1_in.buttons || fm1_in.notes)
         ligar.pula = 1;                         /* (main.c master_le) */
     {
@@ -156,6 +163,9 @@ WASM_EXPORT("emu_frame") void emu_frame(void)   /* uma volta do laço de main.c 
     ui_input();
     ui_leds();
     cri_quadro();
+#if BOARD_SMK37
+    smk_passo();
+#endif
     if (emu_running)
         ui_draw();
     {   /* como main.c: ui_input() roda muitas vezes no mesmo ms até fechar 15 ms (defeitos de relógio só aparecem assim) */
@@ -188,6 +198,9 @@ WASM_EXPORT("emu_render") void emu_render(uint32_t n)
         }
     }
     emu_samples += n;
+#if BOARD_SMK37
+    emu_varre();
+#endif
     emu_ms_acc += n * 1000u;
     while (emu_ms_acc >= FS) {
         emu_ms_acc -= FS;
@@ -197,19 +210,46 @@ WASM_EXPORT("emu_render") void emu_render(uint32_t n)
 
 WASM_EXPORT("emu_input") void emu_input(uint32_t notes, uint32_t buttons)
 {
+#if BOARD_SMK37
+    static uint32_t era;                               /* (os botões do FM-1 pelo nome: o painel sabe onde cada um está) */
+    static const uint8_t ROT[14] = {B_OCTDN, B_OCTUP, B_FX, B_SCL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC};
+    uint32_t k;
+    for (k = 0; k < 27u; k++)
+        if (((notes ^ era) >> k) & 1u)
+            emu_tecla(SMK_TECLA_F3 + k, (notes >> k) & 1u, 3u);
+    era = notes;
+    for (k = 0; k < 14u; k++)
+        if (((buttons ^ emu_dedos) >> k) & 1u)
+            smk_e_botao(panel.btn[ROT[k]], (buttons >> k) & 1u);
+    emu_dedos = buttons;
+#else
     uint32_t pn = fm1_in.notes;
     fm1_in.notes = notes & 0x7FFFFFFu;
     fm1_in.notes_pressed |= notes & ~pn;
     emu_dedos = buttons;
     emu_botoes();
+#endif
 }
 
 WASM_EXPORT("emu_enc") void emu_enc(uint32_t e, int32_t steps)
 {
+#if BOARD_SMK37
+    static const uint8_t K[7] = {4, 6, 0, 1, 2, 3, 5};   /* SELECT K5, ALGORITHM K7, KNOB 1..4 K1..K4, PRESETS K6 */
+    if (e < 7u)
+        smk_e_knob(K[e], steps);
+#else
     if (e < FM1_NENC)
         fm1_in.enc_steps[e] = (int16_t)(fm1_in.enc_steps[e] + steps);
+#endif
 }
-WASM_EXPORT("emu_adc_set") void emu_adc_set(uint32_t ch, int32_t v) { emu_adc_v[ch & 7u] = v; }
+WASM_EXPORT("emu_adc_set") void emu_adc_set(uint32_t ch, int32_t v) 
+{
+    emu_adc_v[ch & 7u] = v;
+#if BOARD_SMK37
+    if (ch == FM1_ADC_MASTER)
+        smk_master = v;
+#endif
+}
 WASM_EXPORT("emu_midi") void emu_midi(uint32_t pkt) { midi_in_q[mi_w++ % MQ] = pkt; }   /* um pacote USB-MIDI, como se viesse do cabo */
 
 WASM_EXPORT("emu_fb_ptr") uint32_t emu_fb_ptr(void) { return (uint32_t)(uintptr_t)emu_fb; }
@@ -219,10 +259,14 @@ WASM_EXPORT("emu_led_ptr") uint32_t emu_led_ptr(void) { return (uint32_t)(uintpt
 WASM_EXPORT("emu_led_dim_ptr") uint32_t emu_led_dim_ptr(void) { return (uint32_t)(uintptr_t)fm1_led_dim; }
 WASM_EXPORT("emu_luz_fundo") uint32_t emu_luz_fundo(void)      /* menu LUZES: quantos LEDs têm a luz de fundo, e a força dela (ns) nos bits de cima */
 {
+#if BOARD_SMK37
+    return 0;                                                  /* (as teclas não têm luz) */
+#else
     uint32_t c, n = 0;
     for (c = 0; c < FM1_NCOL; c++)
         n += (uint32_t)__builtin_popcount(fm1_led_bg[c]);
     return n | (uint32_t)fm1_led_bg_ns << 8;
+#endif
 }
 WASM_EXPORT("emu_flash_ptr") uint32_t emu_flash_ptr(void) { return (uint32_t)(uintptr_t)emu_flash; }
 WASM_EXPORT("emu_flash_size") uint32_t emu_flash_size(void) { return EMU_FLASH_SIZE; }

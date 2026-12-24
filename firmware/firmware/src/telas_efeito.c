@@ -973,7 +973,7 @@ UI_SMALL static void ce_maos(void)
             tl_disco(70 + (46 * u >> 10), y0, 3, T_A);
     }
     if (!liga)
-        tl_g(split_on ? "OUTRA FAIXA DIVIDIDA" : "KNOB 1 LIGA", 120, 16, T_B, 1, 1);
+        tl_g(split_on ? "OUTRA FAIXA DIVIDIDA" : NO_SMK("KNOB 1 LIGA", "K1 LIGA"), 120, 16, T_B, 1, 1);
     sx = ef_teclas(124, 46);
     if (liga && sx >= 0)
         tl_r(sx - 1, 119, 2, 53, ef_az(3) == T_A ? T_A : T_B);
@@ -1309,8 +1309,8 @@ UI_SMALL static void ce_partes(void)
         tl_disco(x, k == 2 ? 104 + u : 150 - u, 4, ef_azul());
         ef_txt(k == 2 ? "SAI" : "ENTRA", x, 160, ef_azul());
     } else {
-        ef_txt("SELECT ESCOLHE A PARTE", 121, 118, T_B);
-        ef_txt("SAVE DE NOVO: MONTAR A MÚSICA", 121, 136, T_B);
+        ef_txt(NO_SMK("SELECT ESCOLHE A PARTE", "K5 ESCOLHE A PARTE"), 121, 118, T_B);
+        ef_txt(NO_SMK("SAVE DE NOVO: MONTAR A MÚSICA", "BT DE NOVO: MONTAR A MÚSICA"), 121, 136, T_B);
     }
 }
 UI_SMALL static void ce_ferramentas(void)       /* o padrão da faixa de verdade; a linha azul mostra o que vai sumir */

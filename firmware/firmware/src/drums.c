@@ -168,7 +168,12 @@ static uint32_t lane_of_note(uint32_t note)
 POR_NOTA static uint32_t lane_of_key(uint32_t k)
 {
     static const int8_t W[12] = {0, -1, 1, -1, 2, -1, 3, 4, -1, 5, -1, 6};   /* from F */
-    int32_t i = W[k % 12u];
+    int32_t i;
+#if BOARD_SMK37
+    if (k >= 32u)
+        return (lane_of_key(k - 25u) + 9u) & 15u;            /* (as cinco de baixo: uma oitava, sete brancas, antes) */
+#endif
+    i = W[k % 12u];
     if (i < 0)
         i = W[(k - 1u) % 12u];
     return (uint32_t)((int32_t)(k / 12u) * 7 + i) & 15u;

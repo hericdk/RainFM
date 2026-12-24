@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// chuvaFM 0.3: os knobs da HOME (TOCAR, FAIXA, RITMO, PERSONALIZADO), pelos botões, com ui_input várias vezes no mesmo ms.
+//   node tests/retorno02_knobs.mjs [arquivo.wasm]      sai 1 se algo falhar
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { Roda } from '../emulador/foto.mjs';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), W = process.argv[2] || AQUI + '/../build/chuvafm.wasm'; let ruim = 0;
+const cru = (...a) => { const r = new Roda(W); r.ms(600); for (const x of a) r.faz(x); return r; };
+// (0.4: o conjunto TOCAR mudou; FORÇA, ACORDE, REPETIR e SUBIR, o do 0.3, agora se monta no PERSONALIZADO: é com ele que estes testes giram)
+const do03 = ['home_', '900ms', '-home', 'select+3', 'k1+3', '700ms', 'k2-3', 'k3-3', 'k4-9', 'home', '300ms'];
+const novo = (...a) => cru(...do03, ...a);
+const aviso = r => Buffer.from(r.m.txt(r.m.e.emu_aviso()), 'latin1').toString('utf8'), diz = (ok, o) => { if (!ok) ruim++; console.log(ok ? 'ok   ' : 'FALHA', o); };
+const conj = n => ['home_', '900ms', '-home', 'select+3', ...(n ? [`k1+${n}`] : []), ...(n < 3 ? ['oct-'] : [])];
+const passo = (r, t, i) => ({ n: r.m.passo(t, i, 2) === 0 ? r.m.passo(t, i, 1) : 0, nota: r.m.passo(t, i, 0), rep: r.m.passo(t, i, 4), forcas: r.m.passo(t, i, 7), vel: r.m.passo(t, i, 8) });
+const ouve = (r, ms) => { const s = []; r.som = s; r.ms(ms); r.som = null; return s.flatMap(a => [...a]); }, pico = x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+const env = (x, ms = 10) => { const p = Math.round(44100 * ms / 1000) * 2, e = []; for (let i = 0; i + p <= x.length; i += p) { let s = 0; for (let j = i; j < i + p; j++) s += x[j] * x[j]; e.push(Math.sqrt(s / p)); } return e; };
+const bate = (a, b) => { const n = Math.min(a.length, b.length), ma = a.reduce((s, v) => s + v, 0) / n, mb = b.reduce((s, v) => s + v, 0) / n; let ab = 0, aa = 0, bb = 0; for (let i = 0; i < n; i++) { ab += (a[i] - ma) * (b[i] - mb); aa += (a[i] - ma) ** 2; bb += (b[i] - mb) ** 2; } return [ab / Math.sqrt(aa * bb || 1), mb / (ma || 1)]; };
+const ataques = (x, lim = 1.6) => { const e = env(x, 8); let n = 0, ant = 0; const p = Math.max(...e); for (let i = 1; i < e.length; i++) if (e[i] > p * .25 && e[i] > lim * e[i - 1] && i - ant > 4) n++, ant = i; return n; };
+
+// FORÇA
+for (const [f, t] of [[1, 'w5'], [3, 'w0']]) { const v = [-2, -1, 0, 1].map(d => { const r = novo('som:1:0', 'faixa:' + f, ...(d ? [`k1${d > 0 ? '+' : ''}${d}`] : [])); r.faz('P_LEVEL=50'); r.m.aperta(t, true); const p = pico(ouve(r, 250)); r.m.aperta(t, false); return p; }); diz(v[0] < v[1] * .9 && v[1] < v[2] * .95 && v[2] < v[3] * 1.001, `FORÇA na ${f === 3 ? 'bateria' : 'faixa'}: ${v.map(x => x.toFixed(3)).join(' < ')}`); }
+// ACORDE e DOBRA
+{ const v = []; for (let i = 0; i < 6; i++) { const r = novo('som:1:0', ...(i ? [`k2+${i}`] : [])); r.m.aperta('w5', true); r.ms(120); v.push(r.m.le('vozes')); r.m.aperta('w5', false); r.ms(100); v.push(r.m.le('vozes')); } diz(v.join() === '1,0,3,0,4,0,4,0,3,0,3,0', 'ACORDE: NÃO, TRÍADE, SÉTIMA, NONA, SUS4, QUINTA; soltou, acabou: ' + v);
+  const m = novo('som:0:0', 'k2+1'); diz(/UMA NOTA SÓ/.test(aviso(m)), 'ACORDE num som de uma nota só: avisa'); m.m.aperta('w5', true); m.ms(80); const a = m.m.le('nota'); const n = novo('som:0:0'); n.m.aperta('w5', true); n.ms(80); diz(a === n.m.le('nota'), '  e toca a própria nota');
+  const d = [0, 1, 2, 3].map(i => { const r = novo('faixa:3', ...(i ? [`k2+${i}`] : [])), g = r.m.le('golpes'); r.faz('w2'); r.ms(500); return r.m.le('golpes') - g; }); diz(d.join() === '1,2,3,4', 'bateria, DOBRA: golpes por toque ' + d); }
+// REPETIR
+{ const v = [0, 1, 2, 3, 4].map(i => { const r = novo('faixa:3', 'G_BPM=120', ...(i ? [`k3+${i}`] : [])), g = r.m.le('golpes'); r.m.aperta('w0', true); r.ms(1950); r.m.aperta('w0', false); const n = r.m.le('golpes') - g; r.ms(600); return r.m.le('golpes') - g === n ? n : -1; }); diz(v[0] === 1 && v[1] === 4 && v[2] === 8 && v[3] >= 15 && v[3] <= 16 && v[4] >= 30 && v[4] <= 32, 'REPETIR, 2 s a 120: golpes ' + v);
+  const r = novo('som:1:0', 'G_BPM=120', 'k3+2', 'k2+1'); r.m.aperta('w5', true); const x = ouve(r, 1900); r.m.aperta('w5', false); r.ms(150); diz(ataques(x, 1.3) >= 6 && !r.m.le('vozes'), `REPETIR com ACORDE, nas notas: ${ataques(x, 1.3)} ataques, e acaba ao soltar`);
+  const a = novo('som:1:0', 'arp', 'k1+1', 'home', 'k3+3'); a.m.aperta('w5', true); a.ms(300); const um = a.m.le('vozes'); a.m.aperta('w5', false); a.ms(300); diz(um <= 1 && !a.m.le('vozes') && a.m.val('P_AMODE'), 'com arpejo, REPETIR não age'); }
+// SUBIR
+{ const nota = (...a) => { const r = novo('som:1:0', ...a); r.m.aperta('w5', true); r.ms(60); return r.m.le('nota'); }, n0 = nota(); diz(nota('k4+7') === n0 + 7 && nota('k4-12') === n0 - 12 && nota('k4+40') === n0 + 12, 'SUBIR: +7, -12, e para em +12');
+  const esc = [0, 2, 4, 5, 7, 9, 11]; let fora = 0; for (const t of ['w3', 'w4', 'w5', 'w6', 'w7']) for (const s of [1, 2, 3, -1, 6]) { const r = novo('som:1:0', 'P_SCALE=1', 'P_QUANT=1', `k4${s > 0 ? '+' : ''}${s}`); r.m.aperta(t, true); r.ms(50); if (!esc.includes(r.m.le('nota') % 12)) fora++; } diz(!fora, 'SUBIR com GUIA: nunca sai da escala');
+  const v = novo('faixa:3', 'k4-1'); diz(v.m.le('forca2') === 1 && v.m.le('subir') === 0, 'na bateria, SUBIR vira FORÇA'); }
+
+// gravado = como soou: a primeira volta (ao vivo) contra a segunda (tocada), com os knobs de volta ao neutro
+const grava = (nome, prep, teclas, ver, faixa = 0, min = .88) => {
+  const r = novo('som:1:0', 'G_BPM=120', 'P_REL=10'); r.m.poe('P_DLY', 0); r.m.poe('P_REV', 0); r.m.poe('G_DRREV', 0); if (faixa === 3) r.faz('faixa:3'); r.m.e.emu_nota_set(1, 60, 60, 1); r.m.poe('P_SLEN', 64, 1); for (const a of prep) r.faz(a); r.ms(600); r.faz('rec'); r.ms(300);
+  const s = [], t0 = r.m.le('ms'); r.som = s; const ate = x => { while (r.m.le('ms') - t0 < x) r.ms(3); }; for (const [de, a, id] of teclas.flatMap(([id, de, dura]) => [[de, true, id], [de + dura, false, id]]).sort((x, y) => x[0] - y[0])) { ate(de); r.m.aperta(id, a); }
+  ate(1850); r.faz('rec'); for (const a of prep.slice().reverse()) if (/^k\d/.test(a)) r.faz(a.replace(/[+-]/, c => c === '+' ? '-' : '+')); r.som = null;
+  while (!(r.m.le('batida') % 4 === 3 && r.m.le('pos') > 900)) r.ms(3); while (r.m.le('batida') % 4 === 3) r.ms(3); const seg = ouve(r, 1700), pri = s.flatMap(a => [...a]), e1 = env(pri.slice(0, seg.length)), e2 = env(seg); let melhor = [0, 0]; for (let d = -4; d <= 4; d++) { const [c, g] = bate(d < 0 ? e1.slice(-d) : e1, d > 0 ? e2.slice(d) : e2); if (c > melhor[0]) melhor = [c, g]; }
+  const p = []; for (let i = 0; i < 16; i++) p.push(passo(r, faixa, i)); const v = ver(p, r); diz(v && melhor[0] > min && melhor[1] > .75 && melhor[1] < 1.3, `gravado como soou, ${nome}: igual ${melhor[0].toFixed(2)}, volume ${melhor[1].toFixed(2)}${v ? '' : ' passos ' + JSON.stringify(p)}`); };
+const so = (p, l) => p.every((x, i) => (x.n > 0) === l.includes(i));
+grava('neutro', [], [['w5', 0, 200], ['w7', 500, 200], ['w9', 1000, 400]], p => so(p, [0, 4, 8]) && p[0].nota === 62);
+grava('FRACA', ['k1-2'], [['w5', 0, 200], ['w7', 500, 200]], p => so(p, [0, 4]) && (p[0].forcas & 3) === 1);
+grava('FORTE', ['k1+1'], [['w5', 0, 200], ['w7', 500, 200]], p => (p[0].forcas & 3) === 3);
+grava('SÉTIMA', ['k2+2'], [['w5', 0, 400], ['w6', 1000, 300]], p => so(p, [0, 8]) && p[0].n === 4 && p[8].n === 4);
+grava('SUBIR +5', ['k4+5'], [['w5', 0, 200], ['w7', 500, 200]], p => p[0].nota === 67);
+grava('REPETIR 1/8', ['k3+2'], [['w5', 0, 980]], p => so(p, [0, 2, 4, 6]));
+grava('REPETIR 1/16', ['k3+3'], [['w5', 0, 740]], p => so(p, [0, 1, 2, 3, 4, 5]));
+grava('REPETIR 1/32', ['k3+4'], [['w5', 0, 730]], p => so(p, [0, 1, 2, 3, 4, 5]) && p.slice(0, 6).every(x => x.rep === 1));
+grava('REPETIR 1/16 com swing', ['P_SSWING=80', 'k3+3'], [['w5', 0, 740]], p => so(p, [0, 1, 2, 3, 4, 5]));
+grava('FRACA, TRÍADE, 1/8 e SUBIR +2', ['k1-2', 'k2+1', 'k3+2', 'k4+2'], [['w5', 0, 980]], p => so(p, [0, 2, 4, 6]) && p[0].n === 3 && p[0].nota === 64);
+grava('bateria, DOBRA 2x', ['k2+1'], [['w2', 0, 60], ['w2', 500, 60], ['w2', 1000, 60]], (p, r) => r.m.passo(3, 0, 0) === 4 && r.m.passo(3, 0, 4) === 16, 3, .85);
+grava('bateria, DOBRA 4x FORTE', ['k1+1', 'k2+3'], [['w2', 0, 60], ['w2', 500, 60]], (p, r) => r.m.passo(3, 4, 4) === 48 && r.m.passo(3, 4, 7) === 48, 3, .85);
+grava('bateria, REPETIR 1/8 FRACA', ['k1-2', 'k3+2'], [['w0', 0, 980]], (p, r) => [0, 2, 4, 6].every(i => r.m.passo(3, i, 0) === 1) && r.m.passo(3, 0, 7) === 1, 3, .85);
+// gravação livre (tudo vazio)
+{ const r = novo('som:1:0', 'k2+1', 'k4+2', 'k1+1', 'rec', 'w5', '900ms', 'w7', '900ms', 'rec', '300ms'); const p = passo(r, 0, 0); diz(p.n === 3 && p.nota === 64 && (p.forcas & 3) === 3, 'gravação livre: acorde, subida e força'); const b = novo('faixa:3', 'k2+1', 'rec', 'w2', '900ms', 'w2', '900ms', 'rec', '300ms'); diz(b.m.passo(3, 0, 0) === 4 && b.m.passo(3, 0, 4) === 16, 'gravação livre, bateria: a dobra'); }
+// passo a passo em SEQ
+{ const r = novo('som:1:0', 'k2+1', 'k4+2', 'k1-2', 'k3+3', 'seq', 'w5'); const p = passo(r, 0, 0); diz(p.n === 3 && p.nota === 64 && (p.forcas & 3) === 1 && r.m.le('cursor') === 1, 'SEQ, passo a passo: o passo guarda acorde, subida e força'); }
+
+// a faixa já tem acorde; DUAS MÃOS: cada lado com a faixa dele
+{ const r = novo('som:1:0', 'P_CHORD=1', 'k2+2', 'k4+12'); diz(/JÁ TEM ACORDE/.test(novo('som:1:0', 'P_CHORD=1', 'k2+2') && aviso(novo('som:1:0', 'P_CHORD=1', 'k2+2'))), 'ACORDE com a faixa já em acorde: avisa'); r.m.aperta('w4', true); r.ms(60); diz(r.m.le('vozes') === 3 && (r.m.le('tecla') & 255) >= 72, '  toca só o dela (' + r.m.le('vozes') + ' notas), e SUBIR vale');
+  const d = novo('som:1:0', 'glo', 'glo', 'glo', 'k1+1', 'k3+1', 'home', 'k2+1'), g = d.m.le('golpes');      // (0.5, etapa 10c: DUAS MÃOS é a página 3 de GLO, e o KNOB 1 da HOME 1 não é mais SUBIR)
+  d.m.aperta('w2', true); d.ms(60); const a = d.m.le('vozesPor'); d.m.aperta('w12', true); d.ms(500); const b = d.m.le('vozesPor'); diz(a === 3 && b % 1000 === 3 && b >= 1000 && d.m.le('golpes') === g, `DUAS MÃOS (0.4, dois sons na mesma faixa): à esquerda ${a} notas, à direita o outro som (${b}), a bateria quieta`); }
+// nota presa: girar tudo com teclas seguradas, trocar de faixa, de conjunto, abrir o menu
+{ let presas = 0, casos = 0; const gir = ['k1+1', 'k1-3', 'k2+2', 'k2-5', 'k3+3', 'k3-4', 'k4+5', 'k4-9', 'algorithm+1', 'algorithm-1', 'presets+1', 'fx', 'home', 'play']; let s = 7; const sorte = n => (s = s * 1103515245 + 12345 & 0x7fffffff) % n;
+  for (let q = 0; q < 40; q++) { const r = novo('som:1:0'), baixo = new Set(); for (let i = 0; i < 25; i++) { if (sorte(3)) { const t = (sorte(2) ? 'w' : 'b') + sorte(11); if (baixo.has(t)) r.m.aperta(t, false), baixo.delete(t); else r.m.aperta(t, true), baixo.add(t); r.ms(20 + sorte(90)); } else r.faz(gir[sorte(gir.length)]); } for (const t of baixo) r.m.aperta(t, false); if (r.m.le('toca')) r.faz('play'); r.ms(300); casos++; if (r.m.le('vozes')) presas++; const g = r.m.le('golpes'); r.ms(400); if (r.m.le('golpes') !== g) presas++; } diz(!presas, `nota presa: ${casos} sorteios com knobs, faixas e telas trocados no meio: ${presas}`); }
+// MIDI e música gravada: nada muda
+{ const g = ['k1-2', 'k2+3', 'k3+3', 'k4+7'], midi = (...a) => { const r = novo('som:1:0', ...a); r.ms(400); r.m.midi(0x90, 60, 100); const x = ouve(r, 300); const v = [r.m.le('vozes'), r.m.le('nota')]; r.m.midi(0x80, 60, 0); r.ms(100); return [x, v.join(), r.m.le('vozes')]; }, a = midi(), b = midi(...g); diz(a[1] === '1,60' && b[1] === a[1] && !b[2], 'teclado MIDI: uma nota, a mesma, com TOCAR ligado');
+  const toca = (...q) => { const r = novo('som:1:0'); for (let i = 0; i < 16; i += 2) r.m.e.emu_nota_set(0, i, 50 + i, 1), r.m.e.emu_tambor_set(i, i & 4 ? 2 : 0, 0); for (const z of q) r.faz(z); const t0 = r.m.le('ms'); r.ms(1200 - (r.m.le('ms') - t0)); r.faz('play'); return ouve(r, 1500); }, x = toca(), y = toca(...g); const [c, v] = bate(env(x), env(y)); diz(c > .97 && Math.abs(v - 1) < .05, `música gravada: igual com TOCAR ligado (${c.toFixed(3)}, ${v.toFixed(3)})`); }
+// o criador: a tecla soa como em qualquer lugar
+{ const c = (...a) => { const r = novo('faixa:1', ...a, 'home', 'home', 'play', '300ms', 'play', '2500ms');   /* (0.4: o primeiro PLAY pede o segundo) */ r.m.aperta('w5', true); r.ms(60); const t = r.m.le('tecla'); r.m.aperta('w5', false); r.ms(100); return t; }, a = c(), b = c('k2+2', 'k3+3', 'k4+5'); diz(a === (1 << 8 | 62) && (b & 255) === 67, `criador: a tecla soa na faixa escolhida, com TOCAR valendo (0.5, etapa 11: SUBIR 5): ${a & 255}, ${b & 255}`); }
+// neutro ao ligar, ao abrir projeto e ao trocar de conjunto; fica ao trocar de faixa e no segundo PLAY
+{ const t = r => ['forca2', 'acorde', 'repetir', 'subir', 'dobra'].map(k => r.m.le(k)).join(), N = '2,0,0,0,0', r = novo('som:1:0', 'k1+1', 'k2+1', 'k3+2', 'k4+3'), v = t(r); r.faz('faixa:1'); r.ms(60); const outra = t(r); r.faz('faixa:0'); r.faz('play'); r.ms(300); r.faz('play'); r.ms(200); diz(v === '3,1,2,3,0' && outra === N && t(r) === v, '(0.5, etapa 2b) TOCAR é de cada faixa: a outra faixa está no neutro, e de volta os valores ficam, também no segundo PLAY'); r.m.e.emu_nota_set(0, 0, 60, 1); r.faz('save'); r.faz('k4+2'); r.ms(300); r.faz('k3+2'); r.ms(300); diz(t(r) === N, 'abrir uma parte: volta ao neutro');
+  const q = cru('k1+1', 'k4+3', ...conj(1)); diz(t(q) === N && q.m.le('conjunto') === 1, 'trocar de conjunto: volta ao neutro'); }
+// FAIXA e RITMO
+{ const r = cru('som:1:0', ...conj(1)), a = ['P_TFLT', 'P_DLY', 'P_REV', 'P_ED_FLT'].map(k => r.m.val(k)); for (const k of ['k1+3', 'k2+3', 'k3+3', 'k4+3']) r.faz(k); diz(['P_TFLT', 'P_DLY', 'P_REV', 'P_ED_FLT'].every((k, i) => r.m.val(k) > a[i]), 'FAIXA: FILTRO, ECO, SALA, BRILHO'); const q = cru('som:1:0', ...conj(2)), b = ['G_SWING', 'P_SLEN', 'P_SGATE'].map(k => q.m.val(k)); for (const k of ['k1+3', 'k2+3', 'k3+3', 'k4+1']) q.faz(k); diz(['G_SWING', 'P_SLEN', 'P_SGATE'].every((k, i) => q.m.val(k) > b[i]) && q.m.le('energia') === 1, 'RITMO: SWING, PASSOS, GATE, ENERGIA'); }
+// PERSONALIZADO, guardar e religar
+{ const r = cru(...conj(3)); const ab = r.m.le('personal'); r.ms(600); for (const k of ['k1+12', 'k2+9', 'k3-40', 'k4-5']) r.faz(k); const e = [0, 1, 2, 3].map(i => r.m.le('meu' + i)); r.faz('home'); diz(ab === 1 && !r.m.le('personal') && r.m.le('homeN') === 0 && e[0] === 12 && e[2] === 0, 'PERSONALIZADO: abre, KNOB 1 a 4 escolhem, HOME sai: ' + e);
+  const v = r.m.val('P_LEVEL'); r.faz('k1-5'); diz(r.m.val('P_LEVEL') < v, '  KNOB 1 virou VOLUME'); r.faz('k3+1'); r.ms(9000); const f = r.m.flash(); r.m.nasce(f); r.m.comeca(); r.ms(600); diz(r.m.le('conjunto') === 3 && [0, 1, 2, 3].every(i => r.m.le('meu' + i) === e[i]) && r.m.le('forca2') === 2, 'desligar e ligar: o conjunto e as escolhas ficam; TOCAR volta ao neutro');
+  // o firmware anterior e o Sloop leem os mesmos ajustes sem perder o resto
+  const velhos = [process.env.ANTES, AQUI + '/../../web/sloop/sloop.wasm'].filter(x => x && fs.existsSync(x)); for (const w of velhos) { const a = cru('home', 'k4+1', 'presets+3', 'k4+1', 'home', 'home', 'home_', '900ms', '-home', 'select+1', 'k1+2', 'select+1', 'k4+6', 'select+1', 'k1+2', 'oct-', '9000ms'), fav = a.m.le('favoritos'), fl = a.m.flash(), b = new Roda(w); b.m.nasce(fl); b.m.comeca(); b.ms(600); const fb = b.m.le('favoritos'), lz = b.m.le('luzes'); b.ms(300); b.faz('home_'); b.ms(900); b.faz('-home'); b.faz('select+1'); b.faz('k1+1'); b.faz('oct-'); b.ms(9000); const c = new Roda(W); c.m.nasce(b.m.flash()); c.m.comeca(); c.ms(600); diz(a.m.le('conjunto') === 2 && (fb === fav || /sloop/.test(w)) && lz === a.m.le('luzes') && lz && c.m.le('conjunto') === 0, `0.3 > ${path.basename(path.dirname(w))}/${path.basename(w)} > 0.3: luzes e ajustes iguais (${lz}), favoritos ${fav} > ${fb} > ${c.m.le('favoritos')}, e o conjunto volta a TOCAR`); } }
+// a tira azul na principal
+{ const azul = r => { const t = r.m.tela(); let n = 0; for (let y = 29; y < 39; y++) for (let x = 0; x < 180; x++) n += t[y * 240 + x] === 0x21f; return n; }, r = novo('faixa:1', '2000ms'), a = azul(r); r.faz('k3+2'); r.ms(2500); const b = azul(r); r.faz('k3-2'); r.ms(2500); diz(!a && b > 100 && !azul(r), `TOCAR fora do neutro: tira azul na principal (${a}, ${b}, ${azul(r)})`); }
+// achados da revisão do 0.3
+{ const nota = (t, ...a) => { const r = novo('som:1:0', 'P_SCALE=1', 'P_QUANT=2', 'P_TRANS=1', ...a); r.m.aperta(t, true); r.ms(60); return r.m.le('nota'); }, l = ['w0', 'w1', 'w2', 'w3', 'w4'].map(t => [nota(t), nota(t, 'k4+12')]); diz(l.every(([x, y]) => y === x + 12), `SUBIR uma oitava com GUIA e tom mudado: a mesma nota, uma oitava acima (${l.map(x => x.join('>')).join(' ')})`); }
+{ const r = novo('faixa:3', 'G_BPM=120', 'k2+1', 'play', '3000ms', 'rec', '200ms'); while (r.m.le('pos') < 900) r.ms(3); while (r.m.le('pos') > 900) r.ms(3); r.m.aperta('w0', true); r.ms(5); r.m.poe('P_SDIV', 0, 3); r.ms(60); r.m.aperta('w0', false); r.ms(400); r.faz('rec'); const g = r.m.le('golpes'); r.ms(9000); diz(r.m.le('golpes') > g, `DOBRA gravada e RITMO mudado logo depois: a peça não fica muda (${r.m.le('golpes') - g} golpes em 9 s)`); }
+console.log(ruim ? ruim + ' FALHAS' : 'knobs da HOME: tudo certo'); process.exit(ruim ? 1 : 0);

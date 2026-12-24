@@ -81,7 +81,7 @@ export function gera(g, lista) {
   const pesos = { celulas: nb * 2, fichas: EST.length * (EST[0].ficha.length + 2), listas: nbytes, sons: nomes.length * 2 + NREG * 2, pecas: MAPA.flat().length + TAM.length * 2, nomes: nomesE.reduce((a, n) => a + Buffer.byteLength(n) + 1, 0) + EST.length };
   const txt = `/* SPDX-License-Identifier: GPL-3.0-only
  * chuvaFM: os dados do criador de músicas. GERADO por firmware/tools/gen_estilos.mjs a partir de web/gerador: não editar à mão.
- * Padrões rítmicos genéricos, escritos para este projeto. estilos: ${lista.slice(0, NV).join(' ')}
+ * Padrões rítmicos genéricos, escritos para este projeto (fontes em _estudo/estilos.md). estilos: ${lista.slice(0, NV).join(' ')}
  * ${NV} estilos, ${Object.values(pesos).reduce((a, b) => a + b)} bytes: ${Object.entries(pesos).map(([k, v]) => k + ' ' + v).join(', ')}. */
 ${Object.values(MOTOR).map(m => `#ifdef ENGI_${m}\n#define CRI_${m}(p, m2, p2) ENGI_${m}, p\n#else\n#define CRI_${m}(p, m2, p2) m2, p2\n#endif`).join('\n')}
 #ifdef DRUM_NOVO                       /* (os kits brasileiros e latinos) */

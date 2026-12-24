@@ -584,7 +584,7 @@ static int16_t orb_par[4] = {1, 64, 2, 0};
 static const param_desc_t ORBD[4] = {PE("STYLE", N_ORB, 1), PD("ROCKS", F_PCT, 0, 127, 64), PD("TURNS", F_INT, 1, 8, 2),
                                      PD("MIX", F_PCT, 0, 127, 0)};
 /* (0.5, etapa 9a) o KNOB 1 da tela VCO nunca troca o instrumento: onde o E0 é a gravação, o objeto, o tipo ou a ligação, ele sai da tela (o
- * valor fica no som) e entra outro ajuste do motor, o escolhido por medida. Por motor; 0: o E0 mesmo. Exceções: o PAN
+ * valor fica no som) e entra outro ajuste do motor, o escolhido por medida (_estudo/knob1-186.md). Por motor; 0: o E0 mesmo. Exceções: o PAN
  * FLUTE do ANALÓGICO; as gravações de baixo (o BRILHO quase não muda: SUJEIRA); o DRAWBARS do FM DE 6; sitar, harpa e tanpura (os que
  * ressoam: ZUMBIDO); cavaco, tres e BABY BASS (CAIXA); a viola (DUPLA); os violões ficam com o TIPO. (9b) BRILHO no SOFT PAD e no REQUINTO */
 #define PAN_FLUTE 16                                        /* o preset dele no ANALÓGICO */

@@ -494,6 +494,10 @@ UI_SMALL __attribute__((noinline)) static int chuva_tela(void)
 }
 #include "tela_ajuda.c"
 static uint8_t ch_nova;                          /* a tela mostrada é nova (a folha está na tela) */
+#if BOARD_SMK37
+static int ct_shown(void);                    /* a HOME CONTROLES (smk37_controles.c) */
+static void ct_draw(void);
+#endif
 UI_SMALL __attribute__((noinline)) static int chuva_draw(void)
 {
     track_t *t = TSEL;
@@ -514,6 +518,10 @@ UI_SMALL __attribute__((noinline)) static int chuva_draw(void)
         aj_draw();
     else if (cam_shown() && ui.layer == LY_PLAY)
         ri_camadas();
+#if BOARD_SMK37
+    else if (ct_shown() && !ui.hold_kind && ui.layer == LY_PLAY)
+        ct_draw();
+#endif
     else if (criador_aberto() && !ui.menu && !ui.hold_kind && ui.layer == LY_PLAY)
         tc_draw();
     else {

@@ -36,6 +36,11 @@ static void fm1_irq_off(void) {}
 static void fm1_irq_on(void) {}
 
 /* ----------------------------------------------------------- entrada --- */
+#if BOARD_SMK37
+#include "smk37_emu.h"
+static void smk_e_espera(void);                /* CALIBRAR espera num laço: aqui o tempo e as rodas andam nele (smk37_porta.c) */
+#define SMK_ESPERA() smk_e_espera()
+#else
 /* como hal/fm1_input.h, sem a varredura da matriz: o JS escreve o estado já firme */
 #define FM1_NCOL 11u
 #define FM1_NKEY 41u              /* 0..13 botões, 14..40 teclas */
@@ -116,6 +121,7 @@ enum { FM1_ADC_BATT = 3, FM1_ADC_MASTER = 4 };
 static volatile int32_t emu_adc_v[8] = {0, 0, 0, 800, 820, 0, 0, 0};
 static int32_t fm1_adc_read(uint32_t ch) { return emu_adc_v[ch & 7u]; }
 static void fm1_adc_init(void) {}
+#endif
 
 /* ---------------------------------------------------- tela (um ST7789) */
 static uint16_t emu_fb[240 * 240];
@@ -213,13 +219,20 @@ static uint32_t cpu1_ticks(void) { return 0; }
 #define EMU_FLASH_SIZE 0x70000u
 static uint8_t emu_flash[EMU_FLASH_SIZE];
 static volatile uint32_t emu_flash_gen;
+#if BOARD_SMK37
+/* SMK-37: sem gavetas de samples (eng_sample.c) */
+#else
 #define SMP_USER_XIP(k) (emu_flash + (SMP_USER_BASE - EMU_FLASH_BASE) + (k) * SMP_USER_SIZE)
+#endif
 
 #include "engines.c"
 #include "drums.c"
 #include "params.c"
 #include "voice.c"
 #include "slicer.c"
+#if BOARD_SMK37
+#include "smk37_ctl.h"
+#endif
 #include "fx.c"
 #define FELUCCA_OTA 0
 #define FELUCCA_CDC 0
@@ -242,6 +255,9 @@ static volatile uint32_t emu_flash_gen;
 #include "ui_menu.c"
 #include "tela.c"
 #include "ui_chuva.c"
+#if BOARD_SMK37
+#include "smk37_ui.c"
+#endif
 #include "ui_input.c"
 #define FELUCCA_FLASH 1
 static uint8_t flash_ok;
@@ -264,6 +280,10 @@ static int st_erase(uint32_t off)
 {
     if (!emu_fl_ok(off, 4096u))
         return -8;
+#if BOARD_SMK37
+    if (!FL_STORE_OK(off, 4096u))
+        return emu_fora++, -8;
+#endif
     memset(emu_flash + (off - EMU_FLASH_BASE), 0xFF, 4096u);
     emu_flash_gen++;
     return 0;
@@ -272,6 +292,10 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 {
     if (!emu_fl_ok(off, n))
         return -8;
+#if BOARD_SMK37
+    if (!FL_STORE_OK(off, n))
+        return emu_fora++, -8;
+#endif
     memcpy(emu_flash + (off - EMU_FLASH_BASE), src, n);
     emu_flash_gen++;
     return 0;
@@ -279,9 +303,19 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 #define ST_XIP_PTR(off) ((const uint8_t *)(emu_flash + ((uint32_t)(off) - EMU_FLASH_BASE)))
 #include "storage.c"
 #include "upreset.c"
+#if BOARD_SMK37
+#include "smk37_partida.c"
+#endif
 #include "project.c"
+#if BOARD_SMK37
+#include "smk37_editor.c"
+#else
 static int ed_smp_erase(uint32_t k, uint32_t all) { (void)k; (void)all; return 0; }      /* (editor.c fica de fora) */
 static int ed_sng_erase(uint32_t sid) { (void)sid; return 0; }
+#endif
 #include "splash.c"
 
 #include "chuvafm_porta.c"                              /* o que o JS chama */
+#if BOARD_SMK37
+#include "smk37_porta.c"
+#endif

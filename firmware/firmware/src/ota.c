@@ -24,9 +24,13 @@
 #ifndef UI_SMALL                 /* (2.7) compiled for size: not the audio path (gfx.c UI_SMALL); the host tests and the loader: nothing */
 #define UI_SMALL
 #endif
+#if BOARD_SMK37
+#include "smk37_ota.h"
+#else
 #define OTA_AREA 0x000E0000u                     /* staged loader, 5 x 4 KiB */
 #define OTA_AREA_LEN 0x5000u
 #define OTA_RES (OTA_AREA + OTA_AREA_LEN - 0x100u)  /* 0xE4F00 = 4K boundary - 256: SPL scan */
+#endif
 #define OTA_LDR_HCRC 0xEBAAu                     /* official update loader (usb_hid_ota.bin) */
 #define OTA_LDR_DCRC 0x5881u
 #define OTA_LDR_LEN 0x4DE1u
@@ -269,6 +273,9 @@ UI_SMALL static int ota_ufw(uint8_t *hdr, uint32_t *fl_off, uint32_t *fl_len, ui
     return 0;
 }
 
+#if BOARD_SMK37
+#include "smk37_ota.c"
+#endif
 UI_SMALL static int ota_stage(void)                       /* steps 1..6; 0 = host said success */
 {
     static uint8_t hdr[0x400], b[512], mine[512];
@@ -294,6 +301,10 @@ UI_SMALL static int ota_stage(void)                       /* steps 1..6; 0 = hos
         own = ota_memeq(b + i, (const uint8_t *)"FELUCCA-LOADER-1", 16) && ota_rd32(b + 0x20 + 4) <= 0x14000u;
     if (!official && !own)
         return -7;
+#if BOARD_SMK37
+    if ((rc = smk_ota_aparelho(hdr, fl_off, fl_len, official)) != 0)
+        return rc;                                  /* pacote de outro aparelho: nada foi apagado */
+#endif
     if (official) {                    /* the official loader writes the head: it must equal ours */
         ota_show(2, 0);
         for (i = 0; i < 0x4000u; i += 512u) {
@@ -358,9 +369,16 @@ UI_SMALL static int ota_session(void)
     int rc;
     ota_deadline = ota_now_ms() + 120000u;          /* step 1 normally takes ~5 s; a stalled host gives up after 2 min */
     rc = ota_stage();
+#if BOARD_SMK37
+    if (rc) {
+        if (rc > OTA_E_TAMANHO || rc < OTA_E_RECURSO)   /* (pacote de outro aparelho: nada a limpar) */
+            ota_unstage();
+        ota_show(9, rc);
+#else
     if (rc) {
         ota_unstage();
         ota_show(9, rc);
+#endif
         return rc;
     }
     /* 5./7. UPDATA_PARM (update_mode_api_v2 layout), flash copy first */
@@ -369,8 +387,13 @@ UI_SMALL static int ota_session(void)
     ota_wr16(parm + 2, 0x5A0Du);
     ota_wr16(parm + 4, 0x5A01u);
     ota_wr16(parm + 6, 0x5441u);
+#if BOARD_SMK37
+    for (i = 0; i < sizeof OTA_PARM_ID - 1u; i++)
+        parm[8 + i] = (uint8_t)OTA_PARM_ID[i];
+#else
     for (i = 0; i < 12u; i++)
         parm[8 + i] = (uint8_t)"ota-FM-1_015"[i];    /* the loader's own USB identity */
+#endif
     ota_wr32(parm + 72, OTA_AREA);
     ota_wr16(parm, ota_crc16(parm + 2, 78, 0));
 #if FELUCCA_OTA_DRYRUN

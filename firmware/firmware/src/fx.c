@@ -906,6 +906,9 @@ static void mix_drums(uint32_t n, mixacc_t *mx)
     click_render(mx->l, mx->r, n);                        /* the metronome: its own voice (drums.c), any kit, any mute */
 }
 
+#if BOARD_SMK37
+#include "smk37_nota.c"        /* o som dos pads NOTA */
+#endif
 /* the units of mask into the set mx, in their order */
 static void mix_units(uint32_t mask, uint32_t n, mixacc_t *mx, int32_t *scratch)
 {
@@ -940,14 +943,21 @@ static void cpu1_units_job(uint32_t arg)                /* core 1's job: the uni
 
 /* the units core 1 renders this block: the last part and the drums (cpu1_units when set: the menu, the tests),
  * less the parts that must stay here (above) */
+#if BOARD_SMK37
+#define MAO_SOA (split_on || smk_nota_soa())
+#define THR_PADS smk_thr
+#else
+#define MAO_SOA split_on
+#define THR_PADS 0u
+#endif
 static uint32_t units_split(void)
 {
     uint32_t mask = cpu1_units < 0 ? (1u << (NPART - 1u)) | U_DRUMS : (uint32_t)cpu1_units & U_ALL, k, nform = 0;
     if (!mask)
         return 0;
     for (k = 0; k < NSOM; k++)                          /* (o som da direita também conta: dois FORMANT, os dois no núcleo 0) */
-        nform += ENGINES[som_de(k)->engine] == &ENG_FORMANT && (k < NPART || split_on);
-    if (split_on)                                       /* chuvaFM 0.4: a faixa dividida leva junto o som da direita (o que ele sorteia, */
+        nform += ENGINES[som_de(k)->engine] == &ENG_FORMANT && (k < NPART || MAO_SOA);
+    if (MAO_SOA)                                        /* chuvaFM 0.4: a faixa dividida leva junto o som da direita (o que ele sorteia, */
         mask &= ~(1u << (mao_trk % NPART));             /* o FORMANT dele): fica no núcleo 0, como com o segundo núcleo desligado */
     for (k = 0; k < NPART; k++) {
         const track_t *t = &trk[k];
@@ -1173,7 +1183,7 @@ static void mix_block(int32_t *out, uint32_t n)
         acc[0].l[i] = acc[0].r[i] = acc[0].sc[i] = acc[0].sd[i] = acc[0].sr[i] = 0;
     {   /* REV / ECHO THROW (2.6): the sends glide to full and back over ~12 ms (17 blocks); set before the hand-off:
          * the units on both cores read them (send_thr) */
-        uint32_t q = thr_req | thr_ed;                  /* (2.7: the editor's LIVE page too) */
+        uint32_t q = thr_req | thr_ed | THR_PADS;                  /* (2.7: the editor's LIVE page too) */
         thr_rev = (q & 1u) ? (thr_rev + 1928 > 32767 ? 32767 : thr_rev + 1928) : (thr_rev > 1928 ? thr_rev - 1928 : 0);
         thr_dly = (q & 2u) ? (thr_dly + 1928 > 32767 ? 32767 : thr_dly + 1928) : (thr_dly > 1928 ? thr_dly - 1928 : 0);
     }
@@ -1187,6 +1197,9 @@ static void mix_block(int32_t *out, uint32_t n)
             c1 = 0;
     }
     mix_units(U_ALL & ~c1, n, &acc[0], part_buf[0]);    /* this core's units, meanwhile */
+#if BOARD_SMK37
+    smk_nota_mix(n, &acc[0], part_buf[0]);
+#endif
     if (c1) {
         uint32_t w0 = cpu1_ticks();
         int late = cpu1_wait();

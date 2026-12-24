@@ -36,6 +36,9 @@ static inline void *fl_far(void *p) { void *volatile q = p; return q; }
 #define T4_CNT          REG32(0x10804u)            /* TIMER4, 24 MHz free-running */
 
 #define FL_XIP(off)     FM1_XIP(off)              /* fm1_xip.h */
+#if BOARD_SMK37
+/* (FL_IN logo abaixo; o resto do mapa do SMK-37 vem depois dele) */
+#else
 #define FL_DATA_LO      0x00097000u                /* Felucca main store */
 #define FL_DATA_HI      0x000E0000u
 #define FL_GLOB_LO      0x000FC000u                /* Felucca superblock / globals */
@@ -46,10 +49,14 @@ static inline void *fl_far(void *p) { void *volatile q = p; return q; }
 #define FL_FM6_HI       0x000E7000u
 #define FL_USR4_LO      0x000E7000u                /* the user sample slot USR4 (eng_sample.c), 80 KiB; SLOOP 2.4 */
 #define FL_USR4_HI      0x000FB000u                /* (0xFB000..0xFBFFF stays free) */
+#endif
 /* [off, off + n) inside [lo, hi), without wrapping: off + n can overflow, and
  * the 1 MiB part ignores the high address bits, so a wrapped range lands low. */
 #define FL_IN(off, n, lo, hi) ((uint32_t)(off) >= (lo) && (uint32_t)(off) <= (hi) && \
                                (uint32_t)(n) <= (hi) - (uint32_t)(off))
+#if BOARD_SMK37
+#include "smk37_flash_map.h"
+#else
 /* Felucca's own store (projects, user samples; settings; the FM6 bank) */
 #define FL_STORE_OK(off, n) (FL_IN(off, n, FL_DATA_LO, FL_DATA_HI) || FL_IN(off, n, FL_GLOB_LO, FL_GLOB_HI) || \
                              FL_IN(off, n, FL_FM6_LO, FL_FM6_HI) || FL_IN(off, n, FL_USR4_LO, FL_USR4_HI))
@@ -57,6 +64,7 @@ static inline void *fl_far(void *p) { void *volatile q = p; return q; }
  * data regions; the update loader (firmware/loader) defines its own window. */
 #ifndef FL_RANGE_OK
 #define FL_RANGE_OK(off, n) (FL_STORE_OK(off, n) || FL_IN(off, n, FL_OTA_LO, FL_OTA_HI))
+#endif
 #endif
 
 typedef struct { uint32_t sfc_con, spi_con; } fl_saved_t;
@@ -172,7 +180,11 @@ static RAMFN uint32_t fl_status_ram(void)                /* SR1 | SR2 << 8 */
 static RAMFN int fl_erase4k_ram(uint32_t off, uint32_t *took_us)
 {
     fl_saved_t s; int rc;
+#if BOARD_SMK37
+    if (!FL_GUARD(off, 0x1000u) || (off & 0xFFFu))
+#else
     if (!FL_RANGE_OK(off, 0x1000u) || (off & 0xFFFu))
+#endif
         return -1;
     if (fl_enter(&s)) return -2;
     fl_wren();
@@ -189,7 +201,11 @@ static RAMFN int fl_erase4k_ram(uint32_t off, uint32_t *took_us)
 static RAMFN int fl_prog_ram(uint32_t off, const uint8_t *src, uint32_t n, uint32_t *took_us)
 {
     fl_saved_t s; int rc; uint32_t i;
+#if BOARD_SMK37
+    if (!FL_GUARD(off, n) ||
+#else
     if (!FL_RANGE_OK(off, n) ||
+#endif
         n == 0 || n > 256u || ((off & 0xFFu) + n) > 256u) return -1;    /* one page, no wrap */
     if (fl_enter(&s)) return -2;
     fl_wren();
@@ -223,11 +239,19 @@ static RAMFN int fl_read_ram(uint32_t off, uint8_t *dst, uint32_t n)   /* 0x0B f
 static void fl_plain_window_init(void)
 {
     SFCENC_CON &= (uint8_t)~2u;
+#if BOARD_SMK37
+    SFCENC_UNENC_L = FL_XIP(FL_PLAIN_LO);
+#else
     SFCENC_UNENC_L = FL_XIP(0x93000u);            /* 0x0208F000 */
+#endif
     SFCENC_UNENC_H = 0x07FFFFFFu;
     SFCENC_CON |= 2u;
     __asm__ volatile("cli" ::: "memory");
+#if BOARD_SMK37
+    fl_inval(FL_PLAIN_LO, 0x100000u - FL_PLAIN_LO);
+#else
     fl_inval(0x93000u, 0x100000u - 0x93000u);     /* drop any decrypted lines */
+#endif
     __asm__ volatile("csync\n\tsti" ::: "memory");
 }
 

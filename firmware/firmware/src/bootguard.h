@@ -26,6 +26,10 @@ static uint32_t bootguard_begin(bootguard_t *b)
 }
 static int bootguard_manual(uint32_t buttons)
 {
+#if BOARD_SMK37
+    return (buttons & 0x30u) == 0x10u;     /* SMK-37: OCTAVE- = botão 4, OCTAVE+ = 5 (hal/smk37_input.h) */
+#else
     return (buttons & 3u) == 1u;     /* physical OCT- alone; both keep calibration */
+#endif
 }
 #endif

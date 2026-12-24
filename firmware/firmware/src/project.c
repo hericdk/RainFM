@@ -499,6 +499,12 @@ UI_SMALL static void px_guarda(project_t *p)
      * toca o seu som nos dois lados), a tecla. O som da direita no engine e no preset da bateria, que nada lê: + 0x80, a marca */
     v = (uint32_t)split_on << 9 | (uint32_t)(mao_trk & 3u) * 0xA0u | split_key;
     p->g[G_NAME] = (int16_t)(v == SPLIT_DEF ? 0u : 0x5800u | v);
+#if BOARD_SMK37
+    if (smk_nota_de) {                                   /* (o som de um pad está no lugar dele) */
+        p->t[TRK_DRUM].engine = (uint8_t)(0x80u | smk_mao.eng), p->t[TRK_DRUM].preset = smk_mao.preset;
+        return;
+    }
+#endif
     p->t[TRK_DRUM].engine = (uint8_t)(0x80u | TMAO->eng_req), p->t[TRK_DRUM].preset = TMAO->preset;
 }
 static void px_volta(const project_t *p)
@@ -514,6 +520,9 @@ static void maos_volta(const project_t *p)
 {
     uint32_t v = (uint16_t)p->g[G_NAME], e = p->t[TRK_DRUM].engine, a, b;
     const proj_trk_t *d;
+#if BOARD_SMK37
+    smk_mao_volta();
+#endif
     if ((v & 0xD800u) != 0x5800u || (v & 31u) < 5u || (v & 31u) > 22u)
         v = SPLIT_DEF;
     a = v & 0x400u ? 9u : v >> 7 & 3u, b = v & 0x2000u ? 9u : v >> 5 & 3u;
@@ -528,6 +537,11 @@ static void maos_volta(const project_t *p)
     TMAO->user = 0;
 }
 
+#if BOARD_SMK37
+#define EX_LIVRE(l) ((l)->param != SMK_EV)
+#else
+#define EX_LIVRE(l) 1
+#endif
 /* chuvaFM 0.5: o que não tem lugar no formato vai nas travas LIVRES da bateria (passo LOCK_FREE: o Sloop e as versões 0.1 a 0.4 não as
  * leem, e apagam ao guardar). param = o parâmetro + 1; val = EX_MARCA | o som << 8 (0..2 as faixas, 3 a mão direita) | o valor em 8 bits.
  * Vão ali: os ajustes feitos no som da MÃO DIREITA (só o que difere do preset dele; o formato guardava só motor e preset) e, com o
@@ -543,7 +557,7 @@ UI_SMALL static void ex_guarda(project_t *p)
     plock_t *l = p->t[TRK_DRUM].lock;
     uint32_t k, s, n;
     for (n = 0; n < NLOCK; n++)
-        if (l[n].step == LOCK_FREE)
+        if (l[n].step == LOCK_FREE && EX_LIVRE(l + n))
             l[n].param = 0, l[n].val = 0;
     fxc_limpo(TMAO, v);
     for (s = 0, n = 0; s < NSOM; s++)
@@ -552,7 +566,7 @@ UI_SMALL static void ex_guarda(project_t *p)
             int32_t x = k == P_COUNT ? t->bal : t->p[k];
             if (k == P_COUNT ? !x : s != NPART || !split_on || !som_par(k) || x == v[k])
                 continue;
-            while (n < NLOCK && l[n].step != LOCK_FREE)
+            while (n < NLOCK && (l[n].step != LOCK_FREE || !EX_LIVRE(l + n)))
                 n++;
             if (n >= NLOCK) {                           /* (não coube: avisa uma vez desde que ligou; o que sobrou vale até desligar) */
                 if (!ex_falta)
@@ -670,10 +684,12 @@ POR_NOTA static void proj_apply(const project_t *p, int all)
                 t->lock[i].step = l->step;
                 t->lock[i].param = (uint8_t)id;
                 t->lock[i].val = (int16_t)clamp(l->val, d->min, d->max);
-            } else {
+            } else if (l->step != LOCK_FREE || EX_LIVRE(l) || k != TRK_DRUM) {
                 t->lock[i].step = LOCK_FREE;            /* no such step or parameter: the slot is free */
                 t->lock[i].param = 0;
                 t->lock[i].val = 0;
+            } else {
+                t->lock[i] = *l;                        /* (SMK-37: o toque gravado de um pad NOTA) */
             }
         }
         if (k != TRK_DRUM)
@@ -773,6 +789,9 @@ UI_SMALL static void project_erase(uint32_t slot)
 
 UI_SMALL static void mao_som(const project_t *p)      /* o som da direita que maos_volta anotou, inteiro (com o IRQ ligado) */
 {
+#if BOARD_SMK37
+    smk_mao_volta();
+#endif
     uint32_t pr = TMAO->preset;
     set_engine_of(TMAO, TMAO->eng_req);
     apply_preset_to(TMAO, pr);
@@ -938,6 +957,9 @@ UI_SMALL __attribute__((noinline)) static void persist_boot(void)               
 #if FELUCCA_ARRANGER
     arr_defaults(&arrangement);
 #endif
+#if BOARD_SMK37
+    smk_fabrica();                                 /* (sem memória boa: os controles de fábrica) */
+#endif
 #if FELUCCA_FLASH
     persist_t p;
     uint32_t f = irq_save();
@@ -947,6 +969,11 @@ UI_SMALL __attribute__((noinline)) static void persist_boot(void)               
         return;
     fl_plain_window_init();                        /* flash above 0x93000 reads as plaintext through XIP
                                                     * (user sample sets are played from there) */
+#if BOARD_SMK37
+    st_dono_visto = (uint8_t)st_dono_confere();    /* a loja é nossa? (smk37_loja.c) */
+    smk_wcal_le();
+    smk_ctl_le();
+#endif
     {
         uint32_t k;
         for (k = 0; k < SMP_USER_SLOTS; k++)
@@ -1184,12 +1211,20 @@ UI_SMALL static int panel_valid(const panel_t *q)           /* a permutation of 
     if (q->magic != PANEL_MAGIC)
         return 0;
     for (i = 0; i < NB; i++) {
+#if BOARD_SMK37
+        if (q->btn[i] >= NBOTAO || (b >> q->btn[i]) & 1u)
+#else
         if (q->btn[i] >= 14u || (b >> q->btn[i]) & 1u)
+#endif
             return 0;
         b |= 1u << q->btn[i];
     }
     for (i = 0; i < NE; i++) {
+#if BOARD_SMK37
+        if (q->enc[i] >= 8u || (e >> q->enc[i]) & 1u || (q->dir[i] != 1 && q->dir[i] != -1))
+#else
         if (q->enc[i] >= 7u || (e >> q->enc[i]) & 1u || (q->dir[i] != 1 && q->dir[i] != -1))
+#endif
             return 0;
         e |= 1u << q->enc[i];
     }
@@ -1203,6 +1238,10 @@ UI_SMALL static uint32_t settings_restore(const void *raw, uint32_t n)
         return 2;
     memset(&p, 0, sizeof p);
     memcpy(&p, raw, n);
+#if BOARD_SMK37
+    if (!panel_valid(&p.panel))                      /* (cópia do SLOOP PRO ou do Snoop37: outro mapa de botões; fica o daqui) */
+        p.panel = panel;
+#endif
     if (p.magic != PERSIST_MAGIC || p.palette >= PALETAS_SLOOP || p.lowcut > 1u || p.zoom > 1u || !panel_valid(&p.panel))
         return 2;
 #if FELUCCA_ARRANGER
@@ -1300,6 +1339,9 @@ UI_SMALL static void sections_write(void)                        /* the dirty se
 #endif
         sec_dirty = 0;
     (void)i;
+#if BOARD_SMK37
+    smk_ctl_guarda();
+#endif
     if (song_dirty || fav_dirty) {                      /* (2.7: the favourites too) */
         song_dirty = 0;
         settings_save();
@@ -1318,6 +1360,11 @@ UI_SMALL static void persist_flush_now(void)
     }
 #endif
 }
+#if BOARD_SMK37
+#define SMK_FALTA && !smk_ctl_falta()
+#else
+#define SMK_FALTA
+#endif
 UI_SMALL static void sections_flush(void)                        /* main loop */
 {
     static uint32_t tried;
@@ -1361,7 +1408,7 @@ UI_SMALL static void sections_flush(void)                        /* main loop */
         settings_later = 0;
         song_dirty = 1;                                 /* (settings_save when quiet, with the song) */
     }
-    if ((!sec_dirty && !song_dirty) || song.playing || transport_req || !audio_quiet() || fm1_ms - ui_input_ms < 1500u ||
+    if ((!sec_dirty && !song_dirty SMK_FALTA) || song.playing || transport_req || !audio_quiet() || fm1_ms - ui_input_ms < 1500u ||
         fm1_ms - tried < 5000u)
         return;
     tried = fm1_ms;                                     /* (a failed write: again in 5 s, not every frame) */

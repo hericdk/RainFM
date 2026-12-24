@@ -388,7 +388,7 @@ def punch(k):
     return k
 
 
-# chuvaFM 0.5: onze kits saíram, cada um pelo par que fica. O NÚMERO de cada kit não muda (projetos, SYN1-4 e o
+# chuvaFM 0.5: onze kits saíram, cada um pelo par que fica (_estudo/o-que-sairia.md). O NÚMERO de cada kit não muda (projetos, SYN1-4 e o
 # editor guardam o número): DS_NKITS continua a contar todos, DS_ONDE diz em que linha da tabela mora o som de cada número (o do par, nos que
 # saíram) e DS_PAR o número que fica no lugar dele na lista. O nome mostrado de um número que saiu é o do par
 SAI = {"SYNTHWV": "80S", "HOUSE": "909", "DEMBOW": "808", "DUBSTEP": "909", "HYPER": "JUNGLE", "GARAGE": "JUNGLE", "DISCO": "909",

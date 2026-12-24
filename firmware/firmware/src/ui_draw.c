@@ -25,7 +25,11 @@ UI_SMALL static void fit(char *d, const char *src, const felucca_font_t *f, int3
 
 UI_SMALL static int32_t batt_level(void)                         /* ADC ch3 thresholds */
 {
+#if BOARD_SMK37
+    return song.batt_raw >= 603 ? 3 : song.batt_raw >= 561 ? 2 : song.batt_raw >= 530 ? 1 : 0;   /* [S] ui_draw.c: os do oficial */
+#else
     return song.batt_raw >= 591 ? 3 : song.batt_raw >= 561 ? 2 : song.batt_raw >= 531 ? 1 : 0;
+#endif
 }
 /* charging (a USB host powers us; there is no charger status line): bars fill 1, 2, 3
  * every 0.6 s, so the header is redrawn twice a second at most; else the level */

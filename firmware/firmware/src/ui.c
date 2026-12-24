@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "RainFM 0.5"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
+#define FELUCCA_VERSION "RainFM 1.0"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
                                         * O menu SOBRE mostra o que vem depois do nome (telas_ritmo.c ri_sobre: + 7) */
 #endif
 static void project_save(uint32_t slot);
@@ -821,7 +821,7 @@ UI_SMALL static void select_engine(uint32_t e)
 }
 
 /* (0.5, etapa 12) dentro de cada grupo, a ordem é a do desenho: iguais juntos (HOME 2, depois VCO), parecidos vizinhos
- */
+ * (_estudo/ordem-por-desenho.md) */
 /* the factory presets as one list by kind (basses, keys, organs, pads, leads, plucks and bells, stabs,
  * the rest), then the used user presets: the PRESETS knob and the PRESETS page browse it. By name: an
  * engine's preset table may change order; tests/ui_pages_test.c checks every preset is here once */
@@ -1262,7 +1262,12 @@ UI_SMALL static void lista_nome(uint32_t n, char *b)          /* o nome do som d
 
 /* ---- teclado dividido (SEL, página 3): KNOB 1 liga, KNOB 2 o som da esquerda, KNOB 3 o da direita, KNOB 4 a tecla. Mudar a divisão
  * solta as notas que soam (o soltar de cada uma iria para o outro lado); desligada, o som da direita para de vez */
-UI_SMALL static track_t *lado_trk(uint32_t lado) { return lado ? TMAO : split_on && !is_drum(TSEL) ? &trk[mao_trk % NPART] : TSEL; }
+#if BOARD_SMK37
+#define SMK_MAO_VOLTA(l) ((l) ? smk_mao_volta() : (void)0)          /* (o som de um pad NOTA devolve o lugar) */
+#else
+#define SMK_MAO_VOLTA(l) ((void)0)
+#endif
+UI_SMALL static track_t *lado_trk(uint32_t lado) { SMK_MAO_VOLTA(lado); return lado ? TMAO : split_on && !is_drum(TSEL) ? &trk[mao_trk % NPART] : TSEL; }
 static int8_t lado_fav[2] = {-1, -1};           /* (como fav_at: o favorito de onde veio o som de cada lado) */
 UI_SMALL static uint32_t lado_pos(uint32_t lado)
 {
@@ -1290,6 +1295,7 @@ UI_SMALL static void mao_liga(int liga)
         ui_message("OUTRA FAIXA ESTÁ DIVIDIDA");
         return;
     }
+    SMK_MAO_VOLTA(1);
     mao_trk = song.sel;
     mao_solta(1);                                    /* (e a desta: o soltar de cada nota vai para o lado de agora) */
     split_on = (uint8_t)liga, mao_lado = (uint8_t)liga;

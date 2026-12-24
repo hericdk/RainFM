@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// RainFM in the browser: the real firmware (rainfm.wasm) behind a 3D FM-1. Nothing loads or sounds before a click.
-import { T, aoTrocar } from '../texto.js';
+// RainFM in the browser: the real firmware (rainfm-pt.wasm, rainfm-en.wasm) behind a 3D FM-1. Nothing loads or sounds before a click.
+import { T, L, aoTrocar } from '../texto.js';
 const $ = s => document.querySelector(s), host = $('#modelo'), tela = document.createElement('div'), cv = document.createElement('canvas'), liga = $('#liga');
 cv.width = cv.height = 240; tela.className = 'tela'; tela.append(cv); const x = cv.getContext('2d'), img = x.createImageData(240, 240);
 const capa = new Image(); capa.onload = () => { if (!no) { x.imageSmoothingEnabled = false; x.drawImage(capa, 0, 0, 240, 240); M && M.acorda && M.acorda(); } }; capa.src = 'media/abertura.png';
 const KN = ['master', 'select', 'presets', 'algorithm', 'k1', 'k2', 'k3', 'k4'], NOMES = { 'oct-': 'OCT −', 'oct+': 'OCT +', play: 'PLAY / STOP', tela: 'LCD', k1: 'KNOB 1', k2: 'KNOB 2', k3: 'KNOB 3', k4: 'KNOB 4' };
 const nome = id => NOMES[id] || (/^[wb]\d/.test(id) ? T('tecla') + ' ' + (+id.slice(1) + 1) + (id[0] === 'b' ? ' ♯' : '') : id.toUpperCase());
-let ctx = null, no = null, ligando = null, M = null; const presos = new Set();
+let ctx = null, no = null, ligando = null, M = null, fala = null; const presos = new Set();
 const manda = d => { if (no) no.port.postMessage(d); };
 const aperta = id => { if (id === 'tela' || presos.has(id)) return; if (!no) return liga_(); presos.add(id); manda({ t: 'aperta', id, on: 1 }); };
 const solta = id => { if (presos.delete(id)) manda({ t: 'aperta', id, on: 0 }); };
@@ -18,14 +18,16 @@ function chegou(d) {
   for (const k of d.dedos) m[k] = { n: 1.1, c: '#2b63ff', baixo: 1 }; const s = JSON.stringify([m, d.giro, d.mestre]); if (s === chegou.s) return; chegou.s = s; if (!M.acende) return;
   M.acende(m); for (const k of KN) M.knob(k, k === 'master' ? d.mestre / 1023 : .5 + (d.giro[k] || 0) / 24);
 }
+// another language is another firmware: the device switches off and waits for a new click
+function desliga() { if (no) { no.port.onmessage = null; no.disconnect(); } if (ctx) ctx.close(); ctx = no = ligando = null; presos.clear(); chegou.s = ''; if (M.vivo) M.vivo(false); document.body.classList.remove('ligado'); x.imageSmoothingEnabled = false; x.drawImage(capa, 0, 0, 240, 240); if (M.acende) M.acende({}); if (M.acorda) M.acorda(); liga.hidden = false; liga.disabled = false; liga.textContent = T('liga'); }
 function liga_() {
-  if (ligando) return ligando; liga.disabled = true; liga.textContent = T('ligando');
+  if (ligando) return ligando; const l = fala = L(), arq = `rainfm-${l}.wasm`; liga.disabled = true; liga.textContent = T('ligando');
   return ligando = (async () => {
     const C = window.AudioContext || window.webkitAudioContext; if (!C || !window.AudioWorkletNode || !window.WebAssembly) throw new Error(T('semsom'));
     ctx = new C({ sampleRate: 44100, latencyHint: 'interactive' }); const volta = ctx.resume();
-    const [bytes] = await Promise.all([fetch('sim/rainfm.wasm').then(r => { if (!r.ok) throw new Error('rainfm.wasm: HTTP ' + r.status); return r.arrayBuffer(); }), (async () => { for (const a of ['motor.js', 'worklet.js']) await ctx.audioWorklet.addModule('sim/' + a); })()]);
+    const [bytes] = await Promise.all([fetch('sim/' + arq).then(r => { if (!r.ok) throw new Error(arq + ': HTTP ' + r.status); return r.arrayBuffer(); }), (async () => { for (const a of ['motor.js', 'worklet.js']) await ctx.audioWorklet.addModule('sim/' + a); })()]);
     no = new AudioWorkletNode(ctx, 'rainfm', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { bytes, seed: Math.random() * 2 ** 32 } });
-    no.onprocessorerror = () => { liga.hidden = false; liga.disabled = true; liga.textContent = T('parou'); }; no.port.onmessage = e => chegou(e.data); no.connect(ctx.destination); await volta;
+    no.onprocessorerror = () => { liga.hidden = false; liga.disabled = true; liga.textContent = T('parou'); }; no.port.onmessage = e => chegou(e.data); no.connect(ctx.destination); await volta; if (l !== L()) return desliga();
     liga.hidden = true; if (M.vivo) M.vivo(true); document.body.classList.add('ligado');
   })().catch(e => { ligando = null; no = null; liga.disabled = false; liga.hidden = false; liga.textContent = String(e.message || e); });
 }
@@ -42,7 +44,7 @@ for (const id of ids) {
   if (host.classList.contains('plano')) { if (k) b.onclick = () => gira(id, 1); else { b.onpointerdown = () => aperta(id); b.onpointerup = b.onpointercancel = b.onpointerleave = () => solta(id); } }
   M.camada.append(b);
 }
-aoTrocar(() => { for (const id of ids) { alvos[id].setAttribute('aria-label', nome(id)); if (host.classList.contains('plano')) alvos[id].textContent = nome(id); } if (!ligando) liga.textContent = T('liga'); });
+aoTrocar(() => { for (const id of ids) { alvos[id].setAttribute('aria-label', nome(id)); if (host.classList.contains('plano')) alvos[id].textContent = nome(id); } if (!ligando) liga.textContent = T('liga'); else if (no && fala !== L() && document.body.classList.contains('ligado')) desliga(); });
 if (M.acorda) M.acorda(); liga.onclick = liga_;
 // ---- the computer keyboard: two rows of piano keys, by position (any layout)
 const TEC = {}; 'KeyZ w0 KeyS b0 KeyX w1 KeyD b1 KeyC w2 KeyF b2 KeyV w3 KeyB w4 KeyH b3 KeyN w5 KeyJ b4 KeyM w6 KeyQ w7 Digit2 b5 KeyW w8 Digit3 b6 KeyE w9 Digit4 b7 KeyR w10 KeyT w11 Digit6 b8 KeyY w12 Digit7 b9 KeyU w13 KeyI w14 Digit9 b10 KeyO w15 Space play'.split(' ').forEach((v, i, a) => { if (i % 2) TEC[a[i - 1]] = v; });

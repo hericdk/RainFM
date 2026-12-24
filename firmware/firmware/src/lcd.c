@@ -97,6 +97,9 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 /* ST7789V init: reset, then 16-bit colour, scan direction and IPS inversion;
  * voltage and gamma stay at the defaults. Format: cmd, n, n data bytes;
  * cmd 0x00 = wait (data byte: ~ms). */
+#if BOARD_SMK37
+#include "smk37_lcd.c"
+#else
 static const uint8_t LCD_SEQ[] = {
     0x01, 0,                     /* SWRESET */
     0x00, 1, 150,
@@ -107,6 +110,7 @@ static const uint8_t LCD_SEQ[] = {
     0x21, 0,                     /* INVON: IPS panel */
     0x13, 0,                     /* NORON */
 };
+#endif
 
 static void lcd_init(void)
 {

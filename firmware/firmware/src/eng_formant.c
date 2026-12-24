@@ -223,6 +223,7 @@ POR_NOTA static uint32_t abc_poe(track_t *t, uint32_t c)
     if (w->n >= FALA_NL) {
         memcpy(w->l, w->l + FALA_NL / 2u, FALA_NL / 2u);
         w->n -= FALA_NL / 2u, w->i -= w->i < FALA_NL / 2u ? w->i : FALA_NL / 2u;
+        w->g -= w->g < FALA_NL / 2u ? w->g : FALA_NL / 2u;      /* o grupo das juntas anda com a fila (sem isto, n - g dava a volta e travava) */
     }
     junto = w->n && de < 25u;
     w->ha = w->fim = fm1_ms, w->m |= 1u << c, w->sol = 0, w->tot++;

@@ -29,9 +29,15 @@
  *   ldr_progress(done, total)
  * plus the ota.c hooks (frames, time, idle). */
 #define LDR_APP_LO 0x4000u
+#if BOARD_SMK37
+#define LDR_APP_HI 0x9D000u                     /* (hal/smk37_flash_map.h FL_APP, FL_REC) */
+#define LDR_REC_LO 0x9D000u
+#define LDR_REC_HI 0xC0000u                     /* nunca o Bluetooth e a calibração, 0xC0000..0xC1FFF */
+#else
 #define LDR_APP_HI 0x93000u
 #define LDR_REC_LO 0x93000u                     /* update records live above the app ... */
 #define LDR_REC_HI 0xFC000u                     /* ... and below Felucca's globals */
+#endif
 
 static int ldr_fread(uint32_t off, void *p, uint32_t n);
 static int ldr_erase(uint32_t off);
@@ -84,6 +90,9 @@ static int ldr_chip_key(uint32_t *key)
     return -3;
 }
 
+#if BOARD_SMK37
+#include "smk37_carga.c"
+#endif
 #define LDR_EBADPKG (-12)                       /* flash.bin as served does not match the package's CRC16 */
 #define LDR_ENOFIN (-13)                        /* no "success" from the host */
 #define LDR_EFLASH (-14)                        /* another flash chip: nothing written, the records dropped */
@@ -115,6 +124,12 @@ static int ldr_pass(void)
     /* 2. the package's app area must decrypt with this chip's key */
     if ((rc = ldr_chip_key(&key)) != 0)
         return -40 + rc;
+#if BOARD_SMK37
+    if (ldr_aparelho_fm1(key)) {                         /* o pacote do SMK-37 num FM-1: nada é gravado */
+        ldr_fm1_solta();
+        return LDR_EAPARELHO;
+    }
+#endif
     if (ota_read(fl_off + LDR_APP_LO, sec, 32))
         return -5;
     ldr_sfc(sec, 32, 0, key);

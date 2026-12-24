@@ -33,7 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fm1_install as I  # noqa: E402  (a conversa MIDI e a escolha da porta são as do instalador)
 
-PASTA = Path.home() / "RainFM-copias"
+PASTA = Path.home() / "RainFM-backups"
 CAB = bytes([0xF0, 0x7D, 0x46, 0x4C])
 INFO, SMP_BEGIN, SMP_WRITE, SMP_END, SMP_ERASE, SMP_INFO = 1, 11, 12, 13, 14, 15
 LISTA, LE, GRAVA = 34, 35, 36

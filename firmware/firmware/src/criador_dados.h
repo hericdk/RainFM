@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * chuvaFM: os dados do criador de músicas. GERADO por firmware/tools/gen_estilos.mjs a partir de web/gerador: não editar à mão.
- * Padrões rítmicos genéricos, escritos para este projeto. estilos: forro xote xaxado arrasta-pe piseiro maracatu frevo axe ijexa samba samba-enredo pagode bossa mpb sertanejo tecnobrega rock-br pop-rock math-rock k-pop funk hip-hop trap reggae reggaeton cumbia cumbia-colombiana salsa son disco house deep-house dance progressive trance techno dubstep dnb liquid jungle lofi anime city-pop synth-pop synthwave
+ * Padrões rítmicos genéricos, escritos para este projeto (fontes em _estudo/estilos.md). estilos: forro xote xaxado arrasta-pe piseiro maracatu frevo axe ijexa samba samba-enredo pagode bossa mpb sertanejo tecnobrega rock-br pop-rock math-rock k-pop funk hip-hop trap reggae reggaeton cumbia cumbia-colombiana salsa son disco house deep-house dance progressive trance techno dubstep dnb liquid jungle lofi anime city-pop synth-pop synthwave
  * 45 estilos, 13977 bytes: celulas 1478, fichas 1380, listas 9978, sons 320, pecas 413, nomes 408. */
 #ifdef ENGI_PIANO
 #define CRI_PIANO(p, m2, p2) ENGI_PIANO, p

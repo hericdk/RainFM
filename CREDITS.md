@@ -4,6 +4,9 @@
 |---|---|---|
 | SLOOP 2.8.5 | isod89 | GPL-3.0-only |
 | Felucca | Leo Kuroshita (@kurogedelic), Hügelton Instruments | GPL-3.0-only |
+| SMK-37 PRO support, after [Snoop37](https://github.com/genkigenki/sloop-fm1) | M. Geisler (genkigenki) | GPL-3.0-only |
+| Second core and memory layout, from [sloop-lab](https://github.com/andrerezemini/sloop-lab) | Andre Rezemini | GPL-3.0-only |
+| Second core, from [X0X](https://github.com/charlesvestal/fm1-x0x), after Melodee by Kerem Kilic | Charles Vestal | GPL-3.0 |
 | `firmware/assets/icons.png` | Hügelton Instruments | all rights reserved, combined under the additional permission in [`firmware/LICENSING.md`](firmware/LICENSING.md) |
 | `firmware/firmware/src/fm6_core.c` (msfa) | see the file's header | Apache-2.0 ([text](firmware/LICENSES/Apache-2.0-msfa.txt)) |
 | Knob acceleration, after JIANT FM | juanjiant-bit | GPL-3.0 |

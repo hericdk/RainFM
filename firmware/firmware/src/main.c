@@ -259,6 +259,10 @@ UI_SMALL static void fm1_main(void)
     felucca_dbg.prev_rst = fm1_boot.p3_rst;
     fm1_input_init();
     fm1_adc_init();
+#if BOARD_SMK37
+    if (flash_ok)                                       /* as curvas de força de fábrica: só leitura */
+        smk_trim_usada = (uint8_t)smk_trim_le(fm1_xip_ptr(SMK_TRIM_FLASH));
+#endif
     panel_init();
     felucca_init();
     cpu1_boot();                                        /* the second core: at power-on, before the audio and the
@@ -279,7 +283,11 @@ UI_SMALL static void fm1_main(void)
     fm1_guard_lock_top();
     fm1_irq_enable_all();
     fm1_delay_ms(30);
+#if BOARD_SMK37
+    if ((fm1_in.buttons & FM1_OCT_BOTH) == FM1_OCT_BOTH) {
+#else
     if ((fm1_in.buttons & 3u) == 3u) {
+#endif
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
     }
@@ -384,6 +392,9 @@ UI_SMALL static void fm1_main(void)
         felucca_dbg.stage = 2;
         ui_leds();
         cri_quadro();                                   /* chuvaFM: o criador de músicas (criador.c) */
+#if BOARD_SMK37
+        smk_passo();                                    /* sliders, rodas e as luzes dos pads, entre dois envios da tela */
+#endif
         ui_draw();
         felucca_dbg.stage = 8;
         autosave_tick();                                /* the working project into flash, when quiet */
@@ -393,6 +404,9 @@ UI_SMALL static void fm1_main(void)
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
             ui_input();
+#if BOARD_SMK37
+            smk_rodas();                        /* (a roda não espera a tela) */
+#endif
 #if FELUCCA_OTA
             ed_service();                       /* editor replies without waiting for the next frame */
 #endif

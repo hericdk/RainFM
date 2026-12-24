@@ -44,7 +44,11 @@ static uint32_t pow2_q16(int32_t d16)
 #define SMP_USER_BASE 0xA0000u                      /* USR1..USR3: 0xA0000..0xDBFFF */
 #define SMP_USER4_BASE 0xE7000u                     /* USR4 (2.4): the free flash after the FM6 bank, 0xE7000..0xFAFFF */
 #define SMP_USER_SIZE 0x14000u
+#if BOARD_SMK37
+#define SMP_USER_OFF(k) 0xFFFFF000u                 /* SMK-37: nenhuma gaveta; nenhuma janela de gravação aceita isto */
+#else
 #define SMP_USER_OFF(k) ((k) < 3u ? SMP_USER_BASE + (k) * SMP_USER_SIZE : SMP_USER4_BASE)
+#endif
 #define SMP_USER_DATA 512u
 #define SMP_USER_MAGIC 0x504D5346u                  /* "FSMP" */
 #define SMP_NGRAO (SMP_NSETS + SMP_USER_SLOTS)      /* o que o motor GRAIN alcança, como antes */
@@ -62,7 +66,12 @@ static uint8_t usr_nz[SMP_USER_SLOTS];
 static const char *const SMP_ALL_NAMES[SMP_NALL] = {SMP_SET_NAMES_INIT, "USR1", "USR2", "USR3", "USR4" SMP_FINAS_NOMES};
 
 #ifndef SMP_USER_XIP                                /* host tests: a RAM image of the slots */
+#if BOARD_SMK37
+static const smp_user_hdr_t smk_gaveta_vazia;        /* sem a marca: as quatro gavetas leem como vazias */
+#define SMP_USER_XIP(k) ((const uint8_t *)&smk_gaveta_vazia + 0u * (k))
+#else
 #define SMP_USER_XIP(k) fm1_xip_ptr(SMP_USER_OFF((uint32_t)(k)))
+#endif
 #endif
 static const uint8_t *smp_user_xip(uint32_t k) { return SMP_USER_XIP(k); }
 #if FELUCCA_SLICE

@@ -231,7 +231,7 @@ UI_SMALL static void ri_ajustes(const char *const *nomes, const char *v)   /* OC
     else if (r == 3u)
         rod_texto(1, "ANDA", "<  >");
     tl_r(0, 153, 240, 19, T_P);
-    ri_a(r < 3u ? "KNOB 2: MUDA" : r == 3u ? "KNOB 2: LEVA O PASSO" : "OCT+: FAZER", RI_XY(6, 156, T_B, 0));
+    ri_a(r < 3u ? NO_SMK("KNOB 2: MUDA", "K2: MUDA") : r == 3u ? NO_SMK("KNOB 2: LEVA O PASSO", "K2: LEVA O PASSO") : "OCT+: FAZER", RI_XY(6, 156, T_B, 0));
     ri_a("OCT-: SAIR", RI_XY(236, 156, T_B, 2));
 }
 static const char *const RI_AJ_BAT[6] = {"REPETE", "EMPURRA", "VIRADA", "LEVAR", "COPIAR", "APAGAR"};
@@ -583,7 +583,7 @@ UI_SMALL static void ri_fx(void)                                   /* 27 efeitos
     } else {
         str_cpy(b, "SOME ", sizeof b);
         fmt_int(b + 5, song.g[G_FXFADE]);
-        ri_topo("SEGURE FX + TECLA", b);                           /* SELECT: quanto o efeito demora para sair */
+        ri_topo(NO_SMK("SEGURE FX + TECLA", "FX + TECLA OU PAD"), b);                           /* SELECT: quanto o efeito demora para sair */
         for (i = 0; i < 16u; i++)
             ri_placa(2 + (int32_t)(i % 4u) * 60, 36 + (int32_t)(i / 4u) * 32, 57, 19, RI_TOQUE[i],
                      punch_req == (int8_t)i ? RI_AZUL : RI_TEM);
@@ -785,13 +785,13 @@ UI_SMALL __attribute__((noinline)) static void ri_um_passo(const track_t *t, uin
     if (k >= 0) {
         param_format(lock_desc(t, par), t->lock[k].val, n, &un);
     }
-    ri_g("PRESETS", RI_XY(2, 134, T_B, 0));
+    ri_g(NO_SMK("PRESETS", "K6"), RI_XY(2, 134, T_B, 0));
     str_cpy(b, "TRAVA ", sizeof b);
     ri_junta(b, sizeof b, ri_param(t, par));
     ri_junta(b, sizeof b, ": ");
     ri_junta(b, sizeof b, n);
     ri_g(b, RI_XY(72, 134, T_B, 0));
-    ri_g("ALGORITHM", RI_XY(2, 147, T_B, 0));
+    ri_g(NO_SMK("ALGORITHM", "K7"), RI_XY(2, 147, T_B, 0));
     ri_g("ESCOLHE O QUE TRAVA", RI_XY(72, 147, T_B, 0));
     ri_g("OCT- LIMPA", RI_XY(2, 161, T_B, 0));
     f = step_fill(t, id) % 3u;
@@ -873,7 +873,7 @@ UI_SMALL __attribute__((noinline)) static void ri_passos(void)
         }
         ri_casas(t, pag, 26, 112);
         ri_teclado(119, 32, st, nome);
-        ri_g(bat ? "PRETAS: TAMBOR" : n > 1u ? "PRETAS 1 A 4: PARTE" : "A NOTA: KNOB 1 OU TOQUE ANTES", RI_XY(2, 159, T_B, 0));
+        ri_g(bat ? "PRETAS: TAMBOR" : n > 1u ? "PRETAS 1 A 4: PARTE" : NO_SMK("A NOTA: KNOB 1 OU TOQUE ANTES", "A NOTA: K1 OU TOQUE ANTES"), RI_XY(2, 159, T_B, 0));
         if (n > 1u)
             ri_g(bat ? "OCT- OCT+: PARTE" : "OCT- OCT+", RI_XY(238, 159, T_B, 2));
         else if (bat)
@@ -1225,7 +1225,7 @@ static const char *const RI_MENU_PT[MI_COUNT][3] = {
     [MI_MREG] = {"REGRAS", "REGRAS", "O QUE ENTRA E O QUE SAI"},
     [MI_MFORA] = {"TOCAR DE FORA", "DE FORA", "EFEITOS E BOTÕES POR MIDI"},
     [MI_CPU1] = {"2 NÚCLEOS", "NÚCLEOS", "MAIS FORÇA PARA O SOM"},
-    [MI_PANEL] = {"CALIBRAR", "CALIBRAR", "ACERTA BOTÕES E KNOBS"},
+    [MI_PANEL] = {"CALIBRAR", "CALIBRAR", NO_SMK("ACERTA BOTÕES E KNOBS", "ACERTA AS RODAS")},
     [MI_ABOUT] = {"SOBRE", "SOBRE", "VERSÃO, BATERIA E ESPAÇO"},
 };
 static const char *const RI_SECAO[MS_COUNT] = {"TELA", "LUZES", "SOM", "TOCAR", "MIDI", "SISTEMA"};
@@ -1240,7 +1240,7 @@ UI_SMALL static const char *ri_menu_valor(uint32_t i, uint32_t *q, uint32_t *n)
     switch (i) {
     case MI_LIGHTS: *n = LIGHTS_N, *q = lights_lvl % LIGHTS_N; return LUZ[*q & 3u];
     case MI_KEYS: *n = KEYS_N, *q = lights_keys % KEYS_N; return TEC[*q & 3u];
-    case MI_USB: *q = usb_full != 0; return usb_full ? "CHEIO" : "DO KNOB";
+    case MI_USB: *q = usb_full != 0; return usb_full ? "CHEIO" : NO_SMK("DO KNOB", "DO K8");
     case MI_KNOBS: *n = KJ_N, *q = knob_conj; break;
     case MI_RATE: *n = 3, *q = usb_rate % 3u; return *q ? *q == 1u ? "44.1" : "48" : "AUTO";
     case MI_FRESO: *n = 11, *q = flt_reso > 10u ? 10u : flt_reso; break;
@@ -1347,7 +1347,7 @@ RI_TELA static int ri_menu(void)                                  /* ui.menu */
     else if (sel == MI_CPU1 && !mi_cpu1_have())
         ri_g("NÃO ESTÁ LIGADO AGORA", RI_XY(121, 136, T_B, 1));
     ri_g(n ? "OCT+ TROCA" : "OCT+ ABRE", RI_XY(4, 158, T_B, 0));
-    ri_g("SELECT ANDA", RI_XY(121, 158, T_B, 1));
+    ri_g(NO_SMK("SELECT ANDA", "K5 ANDA"), RI_XY(121, 158, T_B, 1));
     ri_g("OCT- FECHA", RI_XY(236, 158, T_B, 2));
     return 1;
 }

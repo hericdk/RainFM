@@ -114,6 +114,10 @@ UI_SMALL static int ed_smp_erase(uint32_t k, uint32_t all)  /* header sector, or
 {
     uint32_t i, took;
     int rc = 0;
+#if BOARD_SMK37
+    if (k < SMP_USER_SLOTS)
+        return all ? 0 : -8;                      /* SMK-37: sem gavetas. Apagar já está feito; gravar é recusado */
+#endif
     usr_nz[k] = 0;
     for (i = 0; i < 16u; i++)
         usr_zone[k][i].n = 0;                     /* a sounding voice ends instead of reading 0xFF */
@@ -402,6 +406,11 @@ UI_SMALL static const param_desc_t *ed_desc(uint32_t scope, uint32_t id, int16_t
 #define ED_BK_RAW ((uint8_t *)&proj_tmp)                  /* the staging RAM (main loop, as the project loads) */
 _Static_assert(sizeof proj_tmp >= sizeof(project_t) && sizeof proj_tmp >= sizeof(up_bank_t) &&
                sizeof proj_tmp >= sizeof(persist_t), "backup staging");
+#if BOARD_SMK37
+#define ED_BK_MAIS(id) ((id) == 12u)                       /* (os CONTROLES) */
+#else
+#define ED_BK_MAIS(id) 0
+#endif
 static persist_t ed_bk_set;                             /* LIST's snapshot of the settings */
 static uint8_t ed_bk_ml[MIDI_PART];                     /* .. and of the MIDI part (2.6, object 10: project.c) */
 static uint8_t ed_bk_valid, ed_bk_put, ed_bk_id;
@@ -457,6 +466,12 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
             *len = sizeof theme;
         return (const uint8_t *)&theme;
     }
+#if BOARD_SMK37
+    if (id == 12u) {                                      /* o que cada pad, knob, fader e roda faz (a HOME CONTROLES) */
+        *len = sizeof smk_ctl;
+        return (const uint8_t *)&smk_ctl;
+    }
+#endif
     if (id >= 32u && id < 32u + SMP_USER_SLOTS) {
         const smp_user_hdr_t *h = (const smp_user_hdr_t *)smp_user_xip(id - 32u);
         if (h->magic == SMP_USER_MAGIC && h->version == 1u && h->nz && h->nz <= 16u &&
@@ -466,8 +481,12 @@ UI_SMALL static const uint8_t *ed_bk_obj(uint32_t id, uint32_t *len)   /* 0 = no
     }
     return 0;
 }
+#if BOARD_SMK37
+static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 32, 33, 34, 35};
+#else
 static const uint8_t ED_BK_IDS[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 32, 33, 34, 35};   /* 11: your theme (2.7) */   /* 35: USR4 (2.4), 9: SYN kits (2.5),
                                                                                       * 10: MIDI LEARN (2.6) */
+#endif
 
 /* a flash erase silences the audio for ~50 ms and stalls USB: only while stopped (as the panel) */
 UI_SMALL static uint32_t ed_flash_busy(void) { return song.playing || transport_req; }
@@ -534,6 +553,10 @@ UI_SMALL static uint32_t ed_bk_commit(void)
         persist_saved = p;
         return 0;
     }
+#if BOARD_SMK37
+    if (id == 12u)
+        return ed_flash_busy() ? 3u : smk_ctl_devolve(raw, n);
+#endif
     if (id == 11u) {                                      /* SLOOP 2.7: your theme (n 0: none), written with the settings;
                                                          * sent, it is shown (MENU > COLOR on it) */
         persist_t p;
@@ -611,7 +634,7 @@ UI_SMALL __attribute__((noinline)) static int ed_backup(uint32_t cmd, const uint
         rc = 1;
         if (!flash_ok) {
             rc = 4;
-        } else if (op == 0u && na == 12u && (id <= 11u)) {  /* begin: id, length (5), CRC-32 (5) */
+        } else if (op == 0u && na == 12u && (id <= 11u || ED_BK_MAIS(id))) {  /* begin: id, length (5), CRC-32 (5) */
             len = ed_bk_r32(a + 2);
             if (id >= 2u || len) {                        /* (the working project and the settings are never empty) */
                 if (len <= sizeof proj_tmp) {
@@ -670,6 +693,9 @@ UI_SMALL __attribute__((noinline)) static int ed_backup(uint32_t cmd, const uint
 
 #include "editor_live.c"                              /* v12: the LIVE page (77) */
 
+#if BOARD_SMK37
+#include "smk37_ver.c"
+#endif
 UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0 and F7 */
 {
     uint32_t cmd = f[3], i;
@@ -691,6 +717,11 @@ UI_SMALL static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes b
         return;
     }
     switch (cmd) {
+#if BOARD_SMK37
+    case ED_SMK:                                           /* a conferência pelo cabo */
+        ver_smk(a, na);
+        break;
+#endif
     case ED_LIVE:                                          /* v12: the LIVE page */
         if (na < 1u)
             return;

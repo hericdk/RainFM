@@ -1,0 +1,271 @@
+{
+ "trocas": {
+  "retorno01_navegacao.mjs": [
+   [
+    "/CORTA AQUI/",
+    "/CUTS IT HERE/"
+   ],
+   [
+    "/NADA GUARDADO NA PARTE A/",
+    "/NOTHING SAVED IN PART A/"
+   ],
+   [
+    "/PARTE B/",
+    "/PART B/"
+   ],
+   [
+    "/DE NOVO/",
+    "/AGAIN/"
+   ],
+   [
+    "a === 'PARE PARA GUARDAR'",
+    "a === 'STOP TO SAVE'"
+   ]
+  ],
+  "retorno02_knobs.mjs": [
+   [
+    "/UMA NOTA SÓ/",
+    "/ONE-NOTE SOUND/"
+   ],
+   [
+    "/JÁ TEM ACORDE/",
+    "/HAS A CHORD/"
+   ]
+  ],
+  "retorno05_ajuda.mjs": [
+   [
+    "JANELA|USR|WIND|",
+    "JANELA|USR|"
+   ]
+  ],
+  "retorno05_etapa10.mjs": [
+   [
+    "'CORO,VOGAL,BOCA,AR'",
+    "'CHOIR,VOWEL,MOUTH,BREATH'"
+   ],
+   [
+    "'VOGAL2,TEMPO,CORDA,NITIDEZ'",
+    "'VOWEL 2,TALK,BUZZ,SHARP'"
+   ],
+   [
+    "'LETRA,ALTURA,BOCA,AR'",
+    "'LETTER,PITCH,MOUTH,BREATH'"
+   ],
+   [
+    "'CORO,VOGAL')",
+    "'CHOIR,VOWEL')"
+   ],
+   [
+    "'SANFONA,SANF CHEIA,ACORD CUMBIA,BANDONEON,ESCALETA'",
+    "'ACCORDION,FULL ACCORDN,CUMBIA ACCRD,BANDONEON,MELODICA'"
+   ],
+   [
+    " && !L.includes('ACORDEAO') && !L.includes('ACCORDION')",
+    " && !L.includes('ACORDEAO')"
+   ]
+  ],
+  "retorno05_pedidos.mjs": [
+   [
+    "/DE NOVO/",
+    "/AGAIN/"
+   ],
+   [
+    "/ESTAVA LIMPO/",
+    "/ALREADY CLEAN/"
+   ],
+   [
+    "'GIRE DE NOVO: GUARDAR'",
+    "'TURN AGAIN: SAVE'"
+   ],
+   [
+    "'GIRE DE NOVO: ABRIR'",
+    "'TURN AGAIN: LOAD'"
+   ],
+   [
+    "/^GUARDADO /",
+    "/^SAVED /"
+   ],
+   [
+    "/^ABERTO /",
+    "/^LOADED /"
+   ],
+   [
+    "/ABAFA/",
+    "/DARK/"
+   ],
+   [
+    "/SALA/",
+    "/REV/"
+   ],
+   [
+    "HOMES: EFEITO \\(ABAFA OU SALA\\),\\|ACORDE, FAVORITO E VOLUME\\.",
+    "HOMES: EFFECT \\(DARK OR REVERB\\),\\|CHORD, FAVORITE AND VOLUME\\."
+   ],
+   [
+    "SEL \\+ PRESETS: PULA DE GRUPO\\.\\|SEL \\+ ALGORITHM: DE MOTOR\\.",
+    "SEL \\+ PRESETS: NEXT GROUP\\.\\|SEL \\+ ALGORITHM: NEXT ENGINE\\."
+   ],
+   [
+    "^USR|^VAZIO",
+    "^USR|^EMPTY"
+   ],
+   [
+    "/2 COMP/",
+    "/2 BARS/"
+   ],
+   [
+    "/4 COMP/",
+    "/4 BARS/"
+   ],
+   [
+    "=== 'SEM SCRATCH,GM KIT,DUSTY PNO'",
+    "=== 'NO SCRATCH,GM KIT,DUSTY PNO'"
+   ],
+   [
+    "'OUTRA FAIXA ESTA DIVIDIDA'.replace('ESTA', oa.slice(12, oa.length - 9))",
+    "'ANOTHER TRACK IS SPLIT'"
+   ],
+   [
+    "'DUREZA,DUREZA,SUJEIRA,BRILHO,AFINA'",
+    "'HARDNESS,HARDNESS,DRIVE,BRIGHT,TUNE'"
+   ],
+   [
+    "k4[n] === 'REPETE')",
+    "k4[n] === 'LOOP')"
+   ],
+   [
+    "v !== 'REPETE')",
+    "v !== 'LOOP')"
+   ],
+   [
+    "k4[n] === 'DURAÇÃO' || k4[n].startsWith('DURA')",
+    "k4[n] === 'DECAY'"
+   ],
+   [
+    "'VIOLA VIOLA DUPLA,CAVACO CAVAQ CAIXA,TRES CUB TRES CAIXA,REQUINTO REQUI BRILHO,BABY BASS BAIXO CAIXA'",
+    "'10-STR VIOLA 10-STR VIOLA DOUBLE,CAVAQUINHO CAVAQ BODY,CUBAN TRES TRES BODY,REQUINTO REQUI BRIGHT,BABY BASS BASS BODY'"
+   ],
+   [
+    "nome(W) === 'VOZES' &&",
+    "nome(W) === 'REEDS' &&"
+   ],
+   [
+    "'EFEITO · DOBRA · REPETIR · VOLUME'",
+    "'EFFECT · RATCHET · REPEAT · VOLUME'"
+   ],
+   [
+    "'BRILHO,ONDE,TAMANHO,QUANTOS'",
+    "'BRIGHT,POSITION,SIZE,DENSITY'"
+   ],
+   [
+    "'BRILHO,TIMBRE2,TIMBRE3,TIMBRE4'",
+    "'BRIGHT,RATIO 2,RATIO 3,RATIO 4'"
+   ],
+   [
+    "'VELOC,RETORNO,BRILHO,TIMBRE'",
+    "'ENV RATE,FEEDBACK,BRIGHT,RATIO'"
+   ],
+   [
+    "x[1] === 'BRILHO' && x[2]",
+    "x[1] === 'BRIGHT' && x[2]"
+   ],
+   [
+    "'PINGOS,ABAFA,ALTURA,PERTO'",
+    "'DROPS,DAMP,PITCH,NEAR'"
+   ],
+   [
+    "'TAMANHO,CLIQUE,INÍCIO,GRAVA'",
+    "'LENGTH,CLICK,START,TIMING'"
+   ],
+   [
+    "'TAMANHO,RITMO,SWING,GATE'",
+    "'LENGTH,RATE,SWING,GATE'"
+   ],
+   [
+    "'ESTILO,PEDRAS,REPETE,ÓRBITA'",
+    "'STYLE,ROCKS,FEEDBACK,MIX'"
+   ],
+   [
+    "FAM = ['VOZ', 'NUVENS', 'HARPA', 'CHUVA', 'DISCO', 'SOBE', 'MAR', 'VENTO', 'RADIO', 'CHIADO']",
+    "FAM = ['VOZ', 'NUVENS', 'HARPA', 'CHUVA', 'DISCO', 'SOBE', 'MAR', 'VENTO', 'RADIO', 'CHIADO']"
+   ],
+   [
+    "f === 'VOZ'",
+    "f === 'VOZ'"
+   ],
+   [
+    "'VOLTA A APAGAR'",
+    "'BACK TO ERASING'"
+   ],
+   [
+    "'VOLTA AO MEIO'",
+    "'BACK TO THE MIDDLE'"
+   ],
+   [
+    "['GLOBO 3D', 'CHUVA 3D'].every",
+    "['3D GLOBE', '3D RAIN'].every"
+   ]
+  ],
+  "retorno05_sem_party.mjs": [
+   [
+    "/NOVO \\(/",
+    "/NEW \\(/"
+   ]
+  ],
+  "retorno05_teclas_arpejo.mjs": [
+   [
+    "/NOTAS SA.+RAM/",
+    "/NOTES ARE OUT/"
+   ],
+   [
+    "/^EFEITO LIMPO/",
+    "/^EFFECT CLEARED/"
+   ],
+   [
+    "/DE VOLTA/",
+    "/ARE BACK/"
+   ],
+   [
+    "/ESTAVA LIMPO/",
+    "/ALREADY CLEAN/"
+   ],
+   [
+    "/EFEITOS DA FAIXA LIMPOS/",
+    "/TRACK EFFECTS CLEARED/"
+   ]
+  ],
+  "regress.c": [
+   [
+    "\"_SOM\"",
+    "\"_SOUND\""
+   ],
+   [
+    "\"SEM_SCRATCH\"",
+    "\"NO_SCRATCH\""
+   ]
+  ],
+  "ui_pages_test.c": [
+   [
+    "ui.msg, \"MIDI TOCA A FAIXA 2\"",
+    "ui.msg, \"MIDI PLAYS TRACK 2\""
+   ],
+   [
+    "ui.msg, \"CH 3 É DA FAIXA 3\"",
+    "ui.msg, \"CH 3 IS TRACK 3\""
+   ],
+   [
+    "ui.msg, \"IN CH 5: SÓ A ESCOLHIDA\"",
+    "ui.msg, \"IN CH 5: SELECTED ONLY\""
+   ],
+   [
+    "ui.msg, \"DE NOVO: \", 9",
+    "ui.msg, \"AGAIN: \", 7"
+   ],
+   [
+    "\"|SEM SCRATCH|NZ ARCADE|NZ METAL|HISS|NZ SNARE|BITCRUSH|\"",
+    "\"|NO SCRATCH|NZ ARCADE|NZ METAL|HISS|NZ SNARE|BITCRUSH|\""
+   ]
+  ]
+ },
+ "ficam": {}
+}

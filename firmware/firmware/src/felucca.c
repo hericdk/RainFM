@@ -6,11 +6,21 @@
 #include "fm1_sys.h"
 #include "fm1_irq.h"
 #include "fm1_guard.h"
+#if BOARD_SMK37
+#include "smk37_input.h"         /* teclas, botões, knobs, pads, sliders, rodas, bateria */
+#else
 #include "fm1_input.h"
+#endif
 #include "fm1_timer.h"
 #include "fm1_audio.h"
+#if !BOARD_SMK37
 #include "fm1_adc.h"
+#endif
+#if BOARD_SMK37
+#include "smk37_lcd_hw.h"
+#else
 #include "fm1_lcd_hw.h"
+#endif
 #include "fm1_cpu1.h"      /* the second core (X0X): started in main.c, used by the render later */
 #include "felucca_tables.h"
 
@@ -24,6 +34,9 @@
 #include "params.c"
 #include "voice.c"
 #include "slicer.c"          /* per-track SLICER insert, used by fx.c */
+#if BOARD_SMK37
+#include "smk37_ctl.h"       /* o que cada controle faz (a HOME CONTROLES) */
+#endif
 #include "fx.c"
 #ifndef FELUCCA_OTA
 #define FELUCCA_OTA 1            /* M-UPGRADE update entry; needs FELUCCA_FLASH */
@@ -49,7 +62,14 @@
 #endif
 #include "usb.c"
 #ifndef FELUCCA_UART
+#if BOARD_SMK37
+#define FELUCCA_UART 0           /* PH8, o RX do FM-1, aqui é linha da matriz; a tomada é SAÍDA e fica desligada (PC7) */
+#else
 #define FELUCCA_UART 1           /* TRS MIDI IN on UART1 (3.5 mm jack) */
+#endif
+#endif
+#if BOARD_SMK37 && FELUCCA_UART
+#error "SMK-37: midi_uart.c usa PH8, uma linha da matriz"
 #endif
 #if FELUCCA_UART
 #include "midi_uart.c"
@@ -72,6 +92,9 @@
 #include "ui_menu.c"
 #include "tela.c"           /* chuvaFM: a folha das telas novas e elas */
 #include "ui_chuva.c"
+#if BOARD_SMK37
+#include "smk37_ui.c"
+#endif
 #include "ui_input.c"
 #ifndef FELUCCA_FLASH
 #define FELUCCA_FLASH 1          /* flash driver + storage.c */
@@ -128,13 +151,26 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
     return fl_write(off, src, n);
 }
 #define ST_XIP_PTR(off) fm1_xip_ptr(off)   /* sloop-lab: storage.c st_xip, an object read where it is (fm1_xip.h) */
+#if BOARD_SMK37
+#define SMK_ALIMENTA() fm1_wdt_feed()
+#endif
 #include "storage.c"
 #endif
 #include "upreset.c"          /* user presets (read in the XIP window; the host test keeps a RAM mirror) */
+#if BOARD_SMK37
+#include "smk37_partida.c"
+#endif
 #include "project.c"
 #if FELUCCA_OTA
 static uint8_t recovery_active;
+#if BOARD_SMK37
+#ifndef SMK_MODELO
+#define SMK_MODELO "SMK-37 Pro"
+#endif
+#define OTA_IDENTITY (recovery_active ? SMK_MODELO "_000" : FELUCCA_ID)
+#else
 #define OTA_IDENTITY (recovery_active ? "FM-1_000" : FELUCCA_ID)
+#endif
 /* 2.7 beta: the update (ota.c) keeps its own buffers, as in 2.6: the update path never shares RAM */
 #include "ota.c"
 static void recovery_poll(void);

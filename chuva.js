@@ -9,4 +9,4 @@ const vai = () => { if (!ant) requestAnimationFrame(anda); };
 new ResizeObserver(mede).observe(c); new IntersectionObserver(e => { ve = e[0].isIntersecting; vai(); }).observe(c); document.addEventListener('visibilitychange', vai); calmo.addEventListener('change', vai);
 // the voice says "chuva": the sound and its picture start together
 const o = document.getElementById('ouvir'), im = o.parentNode.querySelector('img'), som = new Audio(); som.preload = 'none'; som.src = 'media/chuva.m4a';
-o.onclick = () => { som.currentTime = 0; som.play().then(() => { const u = 'media/voz.gif'; im.src = ''; im.src = u; }).catch(() => {}); };
+o.onclick = () => { som.currentTime = 0; som.play().then(() => { const u = im.src; im.src = ''; im.src = u; }).catch(() => {}); };

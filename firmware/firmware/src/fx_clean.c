@@ -17,7 +17,7 @@ UI_SMALL static void fxc_diz(uint32_t mudou, int tudo)
 {
     ui_message(!mudou ? "JÁ ESTAVA LIMPO" : tudo ? "EFEITOS DA FAIXA LIMPOS" : "EFEITO LIMPO");
     ui.msg_t = 100;
-    ui_dica = mudou ? "EDIT + OCT- TRAZ DE VOLTA" : 0;
+    ui_dica = mudou ? NO_SMK("EDIT + OCT- TRAZ DE VOLTA", "PARA + OCT- TRAZ DE VOLTA") : 0;
     ui.force = 1;
 }
 UI_SMALL static uint32_t fxc_troca(track_t *t, int16_t *n, uint32_t quais)       /* troca os efeitos por n; n fica com os de antes */

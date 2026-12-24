@@ -14,6 +14,12 @@
 /* chuvaFM, crescer e descer (SAVE + tecla 10 / 9): -2..2, até parar. energia_f: o fechar do filtro da música toda, 64 por ponto */
 static volatile int8_t energia;
 static int32_t energia_f;
+#if BOARD_SMK37
+#include "smk37_rodas.h"
+/* as rodas, na faixa escolhida: afinação em 1/4096 de semitom; modulação 0..127 = vibrato de 6 Hz, até +-1 semitom */
+#define SMK_VIB (6u * 179u)                /* fase por tique do TIMER4: 2^32 / 24e6 = 178,96 */
+static volatile int32_t perf_bend, perf_modw;
+#endif
 static uint32_t vage;                                   /* voice ages: one clock for every part */
 /* engines that play recorded material (a position, not a phase): no phases kept or spread */
 #if FELUCCA_SLICE
@@ -906,6 +912,14 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         {   /* the pitch in 1/4096 semitone: glide, LFO, the pitch envelope; the fraction goes into the increment */
             int32_t q = (v->pitch_cur << 8) + v->pitch_frac + ((lfo * p[P_LD_PIT] * 3) >> 7) +
                         ((v->penv * p[P_ED_PIT] * 3) >> 7) + bendq;
+#if BOARD_SMK37
+            if (t == TSEL && (perf_bend | perf_modw)) {
+                uint32_t fase = fm1_ticks() * SMK_VIB;
+                int32_t tri = (int32_t)((fase >> 15) & 0xFFFFu);
+                tri = (fase & 0x80000000u ? 0xFFFF - tri : tri) - 32768;
+                q += perf_bend + ((tri * perf_modw) >> 10);
+            }
+#endif
             pitch = (q >> 8) + tune;
             m.pitch16 = clamp(pitch, 0, 2047);
             m.inc = pitch_inc(m.pitch16);

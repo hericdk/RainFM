@@ -3,7 +3,7 @@
 """chuvaFM: seis kits de percussão brasileira e latina, no formato do sintetizador de bateria do Sloop (drum_synth.c,
 tools/gen_drumkits.py): 22 bytes por som. A maioria é síntese; G(...) é uma peça da bateria gravada (CC0) que já está no firmware,
 com outra afinação, outro final e o seu lugar no volume. Roda à mão quando a tabela mudar:
-  tools/gen_kits_novos.py firmware/src/kits_novos.h        (volumes: tools/kits_novos_niveis.json)
+  tools/gen_kits_novos.py firmware/src/kits_novos.h        (volumes: tools/kits_novos_niveis.json, de nivela_kits.py em _estudo/timbres/codigo)
 A ordem é a dos 16 tambores do Sloop (a da tela e dos passos). O PEDAL (6) usa a gaveta CLAVE da tabela, que nos kits de fábrica
 nenhum dos 16 alcança; ali o pedal é o chimbal meio tom abaixo. BEND negativo = a nota sobe (cuíca, güiro)."""
 import json, sys

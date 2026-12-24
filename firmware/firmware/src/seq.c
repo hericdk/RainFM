@@ -49,8 +49,17 @@ static const uint16_t SCALE_MASK[] = {
 static uint32_t kb_prev;
 /* per key: what its press started, so its release ends the same (whatever the layer or track is now) */
 enum { KS_NONE, KS_NOTE, KS_DRUM, KS_ROLL, KS_ERASE, KS_FX, KS_UI, KS_MOD };   /* KS_MOD: a chord modifier (2.4) */
-static uint8_t kb_kind[27], kb_trk[27], kb_n[27], kb_nt[27][4], kb_root[27];   /* kb_root: a chord key's note (CHORD+) */
-static int8_t kb_oct[27];                   /* the octave buttons when the key went down (arp_add: held_key, #191) */
+#if BOARD_SMK37
+#define KBN 37u                              /* 0..26 as do FM-1; 27..31 as cinco de cima; 32..36 as cinco de baixo (dó a mi) */
+#define KB_OIT(k) ((k) < 32u ? (k) : (k) - 25u)            /* a mesma nota uma oitava acima, entre as 27 */
+#define KB_DIREITA(k, s) ((k) < 32u && (k) >= (s))
+#else
+#define KBN 27u
+#define KB_OIT(k) (k)
+#define KB_DIREITA(k, s) ((k) >= (s))
+#endif
+static uint8_t kb_kind[KBN], kb_trk[KBN], kb_n[KBN], kb_nt[KBN][4], kb_root[KBN];   /* kb_root: a chord key's note (CHORD+) */
+static int8_t kb_oct[KBN];                  /* the octave buttons when the key went down (arp_add: held_key, #191) */
 static uint8_t last_note = 60;
 static uint8_t pen_n = 1, pen_note[4] = {60};   /* the last chord / note played: the SEQ layer writes it */
 static uint8_t pen_lane;                       /* the last drum lane played: the SEQ layer's lane */
@@ -158,6 +167,11 @@ static volatile uint8_t ly_lock = LY_PLAY;
 static uint32_t layer_buttons(void) { return fm1_in.buttons | (ly_lock != LY_PLAY ? ly_bit[ly_lock % LY_COUNT] : 0u); }
 /* the layer the keys are in: the held function button (FX, EDIT, ARP, SEQ, SEL, GLO in that order),
  * else the locked one */
+#if BOARD_SMK37
+#define KB_PRESA smk_ctl_tela                           /* (na HOME CONTROLES, um pad seguro espera a tecla) */
+#else
+#define KB_PRESA 0
+#endif
 static volatile uint8_t kb_livre;                       /* chuvaFM: a AJUDA está aberta: as teclas são dela (key_down) */
 static uint32_t layer_now(void)
 {
@@ -247,6 +261,12 @@ POR_NOTA static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
 /* key k -> note on track t (KB_SILENT: none) */
 POR_NOTA static uint32_t kb_map(const track_t *t, uint32_t k)
 {
+#if BOARD_SMK37
+    if (k >= 27u && !kb_scaled(t) && !is_drum(t))
+        return KB_SILENT;                               /* (as letras e as fatias acabam nas 27) */
+    if (k >= 32u && !is_drum(t))
+        return kb_pitch(t, k - 25u, song.octave - 1);
+#endif
     if (is_drum(t))
         return LANE_NOTE[lane_of_key(k)];
     if (abc_ligado(t))                                  /* a FALA no ABC: a letra é da tecla, sem OCT, escala nem TOM */
@@ -339,7 +359,7 @@ POR_TECLA static uint32_t toc_nota(const track_t *t, uint32_t n)        /* n com
 enum { CM_MINOR = 1, CM_SEVEN = 2, CM_SUS4 = 4, CM_NINE = 8, CM_INV = 16 };
 static uint32_t chord_mod_of_key(uint32_t k)            /* key k's modifier (0: a white key) */
 {
-    switch ((53u + k) % 12u) {
+    switch ((53u + KB_OIT(k)) % 12u) {
     case 6: return CM_MINOR;                            /* F# */
     case 8: return CM_SEVEN;                            /* G# */
     case 10: return CM_SUS4;                            /* A# */
@@ -1647,9 +1667,9 @@ POR_TECLA static void arp_add(track_t *t, uint32_t note)
             return;                                 /* repeated note-on: not a new note */
     if (t->nheld < 16u) {
         uint32_t k = in_key - 1u, ti = trk_index(t);
-        held_key[ti][t->nheld] = in_key && kb_scaled(t) ? (uint8_t)(in_key | (uint32_t)(kb_oct[k % 27u] + 3) << 5) : 0u;   /* (the
+        held_key[ti][t->nheld] = in_key && kb_scaled(t) ? (uint8_t)(in_key | (uint32_t)(kb_oct[k % KBN] + 3) << 5) : 0u;   /* (the
                                                        * key's octave: a CHORD+ note added after OCT moved, too) */
-        held_dt[ti][t->nheld] = (int8_t)(held_key[ti][t->nheld] ? (int32_t)note - kb_root[k % 27u] : 0);
+        held_dt[ti][t->nheld] = (int8_t)(held_key[ti][t->nheld] ? (int32_t)note - kb_root[k % KBN] : 0);
         t->held[t->nheld++] = (uint8_t)note;
     }
     if (t->nheld == 1u) {
@@ -2141,10 +2161,17 @@ POR_TECLA static void input_off_now(track_t *t, uint32_t note)
 /* a drum hit from a key, MIDI or a roll: lane, level; rat: its ratchet when recorded (rolls); rec: it
  * may be recorded (a roll records one hit a step) */
 static uint8_t tecla_soa;                         /* chuvaFM: esta batida é de uma tecla do FM-1: vale o VOLUME do toque */
+#if BOARD_SMK37
+static uint32_t smk_dedo;                                   /* (drum_input: a força exata do dedo; 0: a do nível) */
+#endif
 POR_TECLA static void drum_input(uint32_t lane, uint32_t lvl, uint32_t rat, int rec)
 {
     track_t *t = TDRUM;
     uint32_t v = tecla_soa ? toc_vel(lvl) : lvl_vel(lvl, 100);
+#if BOARD_SMK37
+    if (smk_dedo)
+        v = smk_dedo;
+#endif
     if (tecla_soa && toc[TOC_VOL] != 100)
         lvl = vel_lvl(v);                            /* (gravada: o nível mais perto) */
     lane &= 15u;
@@ -2291,7 +2318,7 @@ POR_TECLA static void roll_hit(uint32_t r)
     }
     if (roll[r].off)
         trk_note_off(t, roll[r].note);
-    if (k < 27u && roll[r].den && kb_n[k] > 1u)
+    if (k < KBN && roll[r].den && kb_n[k] > 1u)
         trk_note_chord(t, kb_nt[k], kb_n[k], roll[r].ci, v);      /* (o acorde, com o DEDILHA da faixa) */
     else
         trk_note_on(t, roll[r].note, v);
@@ -2402,11 +2429,38 @@ static uint32_t key_lvl(void)
     return (b & dyn_bit[0]) ? LV_GHOST : (b & dyn_bit[1]) ? LV_HARD : LV_NORM;
 }
 
+/* a força da tecla k: a da FORÇA (TOCAR); no SMK-37, com a FORÇA no normal, a do dedo */
+#if BOARD_SMK37
+static uint32_t smk_vel(uint32_t k)
+{
+    uint32_t v = fm1_in.key_vel[(k < 32u ? k + SMK_TECLA_F3 : k - 32u) % FM1_NKEY];
+    return v ? v : 100u;
+}
+static uint32_t smk_nivel(uint32_t v) { return v < 40u ? LV_GHOST : v < 80u ? LV_SOFT : v > 112u ? LV_HARD : LV_NORM; }
+static uint32_t smk_kb_vel(uint32_t k)
+{
+    uint32_t v = smk_vel(k) * (uint32_t)toc[TOC_VOL] / 100u;
+    return toc[TOC_FORCA] != 2 ? toc_vel(toc_lvl()) : v ? v : 1u;
+}
+#define KB_VEL(k) smk_kb_vel(k)
+#define KB_VIVA(k) smk_vel(k)
+#define KB_LVL(k) (toc[TOC_FORCA] != 2 ? toc_lvl() : smk_nivel(smk_vel(k)))
+#define KB_INKEY(k) ((uint8_t)((k) < 31u ? (k) + 1u : 0u))
+static uint32_t smk_pontas;                                 /* as dez das pontas apertadas, bit k - 27 */
+#define KB_SOZINHA(k) (!((k) < 27u ? (kb_prev & ~(1u << (k))) | smk_pontas : kb_prev | (smk_pontas & ~(1u << ((k) - 27u)))))
+#else
+#define KB_VEL(k) toc_vel(toc_lvl())
+#define KB_VIVA(k) 100u
+#define KB_LVL(k) toc_lvl()
+#define KB_INKEY(k) ((uint8_t)((k) + 1u))
+#define KB_SOZINHA(k) (!(kb_prev & ~(1u << (k))))
+#endif
+
 /* CHORD+: the modifiers held (the black keys down in chord mode) */
 POR_NOTA static uint32_t chord_mods(void)
 {
     uint32_t k, m = 0;
-    for (k = 0; k < 27u; k++)
+    for (k = 0; k < KBN; k++)
         if (kb_kind[k] == KS_MOD)
             m |= chord_mod_of_key(k);
     return m;
@@ -2422,14 +2476,14 @@ POR_TECLA static void mao_marca(uint32_t k, const uint8_t *nt, uint32_t n)
     while (n-- && kb_trk[k] == mao_trk) {
         uint32_t w = (nt[n] >> 5) & 3u, b = 1u << (nt[n] & 31u);
         mao_tem[w] |= b;
-        mao_dir[w] = (maos_modo == 1 ? k >= split_key : maos_modo > 1) ? mao_dir[w] | b : mao_dir[w] & ~b;   /* (MÃOS: o teclado inteiro de um lado só) */
+        mao_dir[w] = (maos_modo == 1 ? KB_DIREITA(k, split_key) : maos_modo > 1) ? mao_dir[w] | b : mao_dir[w] & ~b;   /* (MÃOS: o teclado inteiro de um lado só) */
     }
 }
 POR_TECLA static void chord_revoice(uint32_t sel)
 {
     uint32_t k, i, j, mods = chord_mods(), mc = trk_midi_ch(sel);
     track_t *t = &trk[sel % NTRK];
-    for (k = 0; k < 27u; k++) {
+    for (k = 0; k < KBN; k++) {
         uint8_t nw[4];
         uint32_t nn;
         if (kb_kind[k] != KS_NOTE || kb_trk[k] != sel || !t->p[P_CHORD] || is_drum(t))
@@ -2457,10 +2511,10 @@ POR_TECLA static void chord_revoice(uint32_t sel)
             for (i = 0; i < kb_n[k] && kb_nt[k][i] != nw[j]; i++)
                 ;
             if (i == kb_n[k]) {
-                in_key = (uint8_t)(k + 1u);         /* (a chord's new note: of this key, #191) */
-                input_on(t, nw[j], toc_vel(toc_lvl()));
+                in_key = KB_INKEY(k);               /* (a chord's new note: of this key, #191) */
+                input_on(t, nw[j], KB_VEL(k));
                 in_key = 0;
-                midi_out_note(mc, (uint32_t)nw[j], toc_vel(toc_lvl()));
+                midi_out_note(mc, (uint32_t)nw[j], KB_VEL(k));
             }
         }
         memcpy(kb_nt[k], nw, nn);
@@ -2495,6 +2549,11 @@ POR_NOTA static void midi_fx(uint32_t note, int on)
 
 /* a faixa que a tecla k toca (chuvaFM 0.4: o teclado dividido é da faixa: voice.c mao_de manda cada nota para o seu som) */
 #define split_de(k, layer) (song.sel % NTRK)
+#if BOARD_SMK37
+POR_TECLA static void key_down(uint32_t k);
+POR_TECLA static void key_up(uint32_t k);
+#include "smk37_toque.c"
+#endif
 POR_TECLA static void key_down(uint32_t k)
 {
     uint32_t layer = layer_now(), sel = split_de(k, layer), i, mc;
@@ -2502,7 +2561,7 @@ POR_TECLA static void key_down(uint32_t k)
     kb_kind[k] = KS_NONE;
     kb_trk[k] = (uint8_t)(sel % NTRK);
     kb_n[k] = 0;
-    if (sel >= NTRK || kb_livre)                      /* (0.5: na AJUDA a tecla abre o capítulo TECLAS e, como os botões, não faz o dela) */
+    if (sel >= NTRK || kb_livre || KB_PRESA)                      /* (0.5: na AJUDA a tecla abre o capítulo TECLAS e, como os botões, não faz o dela) */
         return;
     switch (layer) {
     case LY_FX: {                                     /* FX held: the keys pick a punch-in effect (white and black) */
@@ -2523,7 +2582,7 @@ POR_TECLA static void key_down(uint32_t k)
         lk_push(layer, k, 1);
         return;
     case LY_ERASE:
-        if (is_drum(t) && punch_key(k) < 0) {        /* (2.6) a black key: erase <-> mute */
+        if (is_drum(t) && punch_key(KB_OIT(k)) < 0) {        /* (2.6) a black key: erase <-> mute */
             er_mute = (uint8_t)!er_mute;
             return;
         }
@@ -2566,7 +2625,7 @@ POR_TECLA static void key_down(uint32_t k)
     }
     if (is_drum(t)) {                                 /* the drum track: the key's lane */
         uint32_t lane = lane_of_key(k), lvl = key_lvl(), dobra = (uint32_t)toc[TOC_DOBRA];
-        lvl = lvl == LV_NORM ? toc_lvl() : lvl;       /* (chuvaFM: FORÇA; OCT- e OCT+ mandam) */
+        lvl = lvl == LV_NORM ? KB_LVL(k) : lvl;       /* (chuvaFM: FORÇA; OCT- e OCT+ mandam) */
         kb_nt[k][0] = (uint8_t)lane;
         kb_n[k] = 1;
         if (layer == LY_ROLL) {
@@ -2583,7 +2642,13 @@ POR_TECLA static void key_down(uint32_t k)
             return;                                   /* (TOCAR > VOLUME 0: a tecla não toca) */
         kb_kind[k] = KS_DRUM;
         tecla_soa = 1;
+#if BOARD_SMK37
+        smk_dedo = key_lvl() == LV_NORM ? smk_kb_vel(k) : 0u;
+#endif
         drum_input(lane, lvl, dobra, 1);
+#if BOARD_SMK37
+        smk_dedo = 0;
+#endif
         tecla_soa = 0;
         dob_poe(t, lane, lvl, dobra);
         mc = trk_midi_ch(sel);
@@ -2610,13 +2675,13 @@ POR_TECLA static void key_down(uint32_t k)
         }
         if (vivo && !toc[TOC_VOL])
             return;                                   /* (TOCAR > VOLUME 0: a tecla não toca) */
-        vel = vivo ? toc_vel(toc_lvl()) : 100u;
+        vel = vivo ? KB_VEL(k) : KB_VIVA(k);
         if (layer == LY_ROLL) {
             kb_kind[k] = KS_ROLL;
             kb_nt[k][0] = (uint8_t)n;
             kb_n[k] = 1;
             mao_marca(k, kb_nt[k], 1);
-            roll_start(k, t, n, vivo ? toc_lvl() : LV_NORM);
+            roll_start(k, t, n, vivo ? KB_LVL(k) : LV_NORM);
             return;
         }
         kb_kind[k] = KS_NOTE;
@@ -2631,9 +2696,9 @@ POR_TECLA static void key_down(uint32_t k)
         if (vivo && toc_den() && !t->p[P_AMODE] && (song.playing || !song.seq_mode)) {      /* TOCAR > REPETIR (não com o arpejo, nem */
             kb_kind[k] = KS_ROLL;                     /* pondo notas passo a passo em SEQ) */
             for (i = 0; i < kb_n[k]; i++)
-                roll_poe(k, t, kb_nt[k][i], toc_lvl(), toc_den(), i);
+                roll_poe(k, t, kb_nt[k][i], KB_LVL(k), toc_den(), i);
         }
-        in_key = (uint8_t)(k + 1u);                 /* (the arp keeps the key: arp_add, #191) */
+        in_key = KB_INKEY(k);                       /* (the arp keeps the key: arp_add, #191) */
         for (i = 0; kb_kind[k] == KS_NOTE && i < kb_n[k]; i++) {
             in_chord = kb_n[k] > 1u ? kb_nt[k] : 0;
             in_chord_n = kb_n[k];
@@ -2646,7 +2711,7 @@ POR_TECLA static void key_down(uint32_t k)
         if (sel != song.sel % NTRK)
             return;                                 /* (a outra mão: não é a caneta desta faixa) */
         /* the pen of the SEQ layer: the keys down now (a chord), else this note */
-        if (!(kb_prev & ~(1u << k)) || pen_n >= 4u)
+        if (KB_SOZINHA(k) || pen_n >= 4u)
             pen_n = 0;
         for (i = 0; i < kb_n[k] && pen_n < 4u; i++)
             pen_note[pen_n++] = kb_nt[k][i];
@@ -2745,7 +2810,7 @@ static void keyboard_block(void)
      * erasing) */
     if (!(layer_buttons() & ly_bit[LY_ROLL]))         /* ARP up (and not locked): the rolls end (the keys stay silent) */
         for (r = 0; r < NROLL; r++)
-            if (roll[r].on && roll[r].key < 27u && !roll[r].den)        /* (REPETIR: é a tecla que acaba) (2.7: not the LIVE page's, key 0x80 + note: its pad ends them) */
+            if (roll[r].on && roll[r].key < KBN && !roll[r].den)        /* (REPETIR: é a tecla que acaba) (2.7: not the LIVE page's, key 0x80 + note: its pad ends them) */
                 roll_end(r);
     if (!ch)
         return;
@@ -3223,6 +3288,9 @@ static void seq_tick(track_t *t, uint32_t adv)
         } else if (is_drum(t)) {
             uint32_t skip = t->rskip_abs == nabs ? t->rskip_lanes : 0u;
             lock_step(t, idx);                       /* its parameter locks, before the block renders */
+#if BOARD_SMK37
+            smk_nota_passo(idx);                     /* os pads NOTA gravados (smk37_pads.c) */
+#endif
             t->rskip_lanes = 0;
             drum_step(t, &t->dstep[idx], skip);
         } else {
@@ -3336,7 +3404,7 @@ static const uint8_t MIDI_CC_MAP[][2] = {
     {5, P_GLIDE}, {7, P_LEVEL}, {10, P_PAN}, {71, MCC_RES}, {72, P_REL}, {73, P_ATK}, {74, MCC_CUT}, {75, P_DEC},
     {91, P_REV}, {93, P_CHOR}, {94, P_DLY},
 };
-/* chuvaFM 0.5: o MIDI LEARN do Sloop saiu. O mapa que um aparelho tenha guardado fica onde está, sem efeito:
+/* chuvaFM 0.5: o MIDI LEARN do Sloop saiu (o dono não usa). O mapa que um aparelho tenha guardado fica onde está, sem efeito:
  * ml_tab só o leva de volta aos ajustes (project.c midi_part_fill), para o Sloop achá-lo se for instalado de novo */
 #define ML_N 16u
 static uint16_t ml_tab[ML_N];
@@ -3579,6 +3647,13 @@ static void clkout_block(uint32_t n)
 static volatile uint8_t cala_req;
 static uint8_t cala_em, cala_eco, cala_volta;
 static uint32_t cala_vol, cala_w;
+#if BOARD_SMK37                                          /* (e o som dos pads NOTA) */
+#define CALA_N NSOM
+#define CALA_TRK(i) ((i) < NPART ? (i) : TRK_MAO)
+#else
+#define CALA_N NPART
+#define CALA_TRK(i) (i)
+#endif
 static void cala_block(uint32_t n)
 {
     uint32_t i, k, r;
@@ -3591,9 +3666,9 @@ static void cala_block(uint32_t n)
         panic_req = (1u << NTRK) - 1u;
     } else if (cala_em && --cala_em) {
         song.master_q12 = 0;
-        for (i = 0; i < NPART; i++)
+        for (i = 0; i < CALA_N; i++)
             for (k = 0; k < NVOICE; k++) {
-                voice_t *v = &trk[i].v[k];
+                voice_t *v = &trk[CALA_TRK(i)].v[k];
                 v->active = v->gate = v->stage = v->kill = v->pend = 0;
                 v->env = v->env_out = 0;
             }
@@ -3788,6 +3863,9 @@ static void events_block(uint32_t n)
     if (pr)
         arp_keep_req = 0;
     keyboard_block();
+#if BOARD_SMK37
+    smk_toque_block();                                /* pads, as dez teclas das pontas, pedal */
+#endif
     drum_audition_poll();                             /* (the editor's DRUM SYNTH page) */
     strum_block(n);                                   /* (voice.c: the strummed notes due) */
     while (mi_r != mi_w) {                            /* USB-MIDI (and TRS) in */

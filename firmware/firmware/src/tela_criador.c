@@ -63,6 +63,9 @@ TC void tc_abre(void)
         tc_comeca(1);
     ui.force = 1;
 }
+#if BOARD_SMK37
+static void ct_abre(void);
+#endif
 TC void tc_fecha(void)
 {
     tc.on = 0;
@@ -71,6 +74,10 @@ TC void tc_fecha(void)
     else if (cri_estado.ligado)
         ui_message("FICOU NAS FAIXAS");
     cri_para();
+#if BOARD_SMK37
+    ct_abre();                                                                  /* (no SMK-37 PATCH anda 1, 2, 3, CONTROLES, 1) */
+    return;
+#endif
     go_home();                                                                  /* (0.4: HOME anda 1, 2, 3, 1; o remix ficou para depois) */
 }
 TC int tc_muda(void)                                                             /* OCT muda a música da faixa (senão, as suas teclas) */

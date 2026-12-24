@@ -26,7 +26,7 @@ TARGET = -15.0                                 # LUFS (integrated), at the defau
 ROLE = {0: 0.0, 1: -1.0, 2: 0.0, 3: 0.0, 4: 0.0}   # bass, chords held (pads, organs), comping, melody, one-key chords
 SKIP = {"GM KIT"}                              # (the drum map on a synth track: as it is)
 # RainFM 0.5: a sanfona fica de propósito abaixo dos outros sons (dB), para o limitador da saída não agir no acorde cheio de 5 notas
-# (mais ataque e sem o limitador). Plano B, se ficar baixa demais: -6 nas três primeiras e -3 nas outras
+# (pedido do dono: "mais ataque e sem o limitador"). Plano B, se ficar baixa demais: -6 nas três primeiras e -3 nas outras
 ALVO = {"SANFONA": -12.0, "SANF CHEIA": -12.5, "BANDONEON": -12.0, "SANF BAIXO": -9.0, "ESCALETA": -5.0, "ACORD CUMBIA": -5.5}   # (pedido: -11, -11, -11, -8, -5, -5; 1 a 1,5 dB a mais onde o limitador ainda agia em algum acorde)
 
 

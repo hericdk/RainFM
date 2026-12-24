@@ -12,12 +12,25 @@
 #define FELUCCA_OTA 1
 #define FELUCCA_OTA_DRYRUN 0
 #define FELUCCA_USB_PID 0x0002
+#if BOARD_SMK37
+#ifndef SMK_MODELO
+#define SMK_MODELO "SMK-37 Pro"
+#endif
+#define FELUCCA_ID "ota-" SMK_MODELO "_900"
+#else
 #define FELUCCA_ID "ota-FM-1_900"
+#endif
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
 #include "fm1_time.h"
 #include "fm1_sys.h"
 /* the loader may write the app area and erase update records; never the head */
+#if BOARD_SMK37
+static uint8_t ldr_fm1;                         /* smk37_carga.c */
+#define FL_RANGE_OK(off, n) FL_LDR_RANGE_OK(off, n)
+#define FL_EXTRA(off, n) (ldr_fm1 && (off) == 0xE4000u && (n) == 0x1000u)
+#else
 #define FL_RANGE_OK(off, n) (FL_IN(off, n, 0x4000u, 0x93000u) || FL_IN(off, n, 0x93000u, 0xFC000u))
+#endif
 #include "fm1_flash.h"
 #include "../src/libc.c"
 #include "../src/usb.c"
@@ -95,7 +108,11 @@ void ldr_main(void)
             int rc;
             usb.ota_req = 0;
             rc = ldr_session();
+#if BOARD_SMK37
+            if (rc == 0 || rc == LDR_EFLASH || rc == LDR_EAPARELHO) {
+#else
             if (rc == 0 || rc == LDR_EFLASH) {      /* done, or another flash chip: the old firmware again */
+#endif
                 fm1_delay_ms(200);                  /* the "success" reply leaves */
                 usb_detach();
                 fm1_delay_ms(30);

@@ -4,6 +4,7 @@
 /* ----------------------------------------------------------- LEDs --- */
 /* The LED picture is built off-line and copied one byte per column: clearing
  * and relighting would let the 10 kHz scan catch the dark gap and flicker. */
+#if !BOARD_SMK37                                    /* (as do SMK-37: smk37_ui.c) */
 static uint8_t led_pos[41];                        /* (col << 3) | row bit, 0xFF = none */
 
 UI_SMALL static void led_pos_init(void)
@@ -24,6 +25,7 @@ UI_SMALL static void led_put(uint8_t *nl, uint32_t id, int on)
     if (q != 0xFF && on)
         nl[q >> 3] |= (uint8_t)(1u << (q & 7u));
 }
+#endif
 
 static const uint8_t FAM_BTN[FAM_COUNT] = {B_HOME, B_ENV, B_LFO, B_FX, B_SCL, B_EDIT, B_GLO, B_SAVE,
                                            B_ARP, B_SEQ, B_HOME, B_HOME};   /* button of each page family (TRACKS: HOME) */
@@ -252,20 +254,27 @@ UI_SMALL __attribute__((noinline)) static void ui_leds(void)
     keys = keys_lit();
     guide = (keys_guide() | keys_notes_dim()) & ~keys;
     back = lights_keys_mask() & ~keys & ~guide;
+#if !BOARD_SMK37                                    /* (as teclas do SMK-37 não têm luz: vai para os pads) */
     for (k = 0; k < 27u; k++) {
         led_put(nl, 14u + k, (int)((keys >> k) & 1u));
         led_put(dl, 14u + k, (int)((guide >> k) & 1u));
         led_put(bl, 14u + k, (int)((back >> k) & 1u));
     }
+#endif
     if (lights_lvl)                                /* menu LIGHTS: every button glows, the lit ones stay full */
         for (k = 0; k < NB; k++)
             led_put(bl, panel.btn[k], 1);
+#if BOARD_SMK37
+    (void)c, (void)dl, (void)back;
+    smk_leds(nl, keys, guide);
+#else
     for (c = 0; c < FM1_NCOL; c++) {
         fm1_led[c] = nl[c];
         fm1_led_dim[c] = dl[c];
         fm1_led_bg[c] = (uint8_t)(bl[c] & ~nl[c]);
     }
     fm1_led_bg_ns = LIGHTS_NS[lights_lvl % LIGHTS_N];
+#endif
 }
 
 /* ---------------------------------------------------------- input --- */
@@ -317,7 +326,7 @@ UI_SMALL __attribute__((noinline)) static void tracks_edit(uint32_t slot, int32_
         return;
     }
     if (f == KF_MAOS && !mao_aqui()) {                    /* (0.5, etapa 2b) MÃOS só age na faixa dividida */
-        ui_message(split_on ? "OUTRA FAIXA ESTÁ DIVIDIDA" : "DIVIDA EM GLO 3");
+        ui_message(split_on ? "OUTRA FAIXA ESTÁ DIVIDIDA" : NO_SMK("DIVIDA EM GLO 3", "DIVIDA EM GLOBE 3"));
         return;
     }
     id = KF[f].id;
@@ -332,7 +341,7 @@ UI_SMALL __attribute__((noinline)) static void tracks_edit(uint32_t slot, int32_
         ui_message("PRECISA DE ACORDE");
     if (f == KF_ACORDE && v && (TSEL->p[P_VOICE] != V_POLY || TSEL->p[P_CHORD])) {
         ui_message(TSEL->p[P_CHORD] ? "A FAIXA JÁ TEM ACORDE" : "SOM DE UMA NOTA SÓ");
-        ui_dica = TSEL->p[P_CHORD] ? "SEL, KNOB 4" : "SEL, VOZES: PONHA VÁRIAS";
+        ui_dica = TSEL->p[P_CHORD] ? NO_SMK("SEL, KNOB 4", "SCALE, K4") : NO_SMK("SEL, VOZES: PONHA VÁRIAS", "SCALE, VOZES: PONHA VÁRIAS");
         ui.msg_t = 150;
     }
     id = f == KF_ECO ? P_DLY : f == KF_SALA ? P_REV : KF[f].cl == KC_T ? id : P_COUNT;
@@ -885,6 +894,10 @@ static int tc_toque(uint32_t camada);
 static int tc_desfaz(void);
 UI_SMALL static void layer_tap(uint32_t layer)
 {
+#if BOARD_SMK37
+    if (smk_toque_camada(layer))
+        return;
+#endif
     if (criador_aberto() && tc_toque(layer))                                  /* no criador de músicas, SEL trava a faixa */
         return;
     switch (layer) {
@@ -1229,7 +1242,10 @@ UI_SMALL __attribute__((noinline)) static void remote_poll(void)
                                                      * never coming: REC would clear a track): every button up */
         remote_lbl = remote_up = 0;
         fm1_irq_on();
-        fm1_remote_btn = 0;
+#if BOARD_SMK37
+        m = VER_BTN();
+#endif
+        fm1_remote_btn = m;
         return;
     }
     for (l = 0; l < NB; l++) {
@@ -1243,6 +1259,9 @@ UI_SMALL __attribute__((noinline)) static void remote_poll(void)
         if (remote_lbl & lb)
             m |= b;
     }
+#if BOARD_SMK37
+    m |= VER_BTN();
+#endif
     fm1_remote_btn = m;
 }
 
@@ -1299,7 +1318,7 @@ UI_SMALL static void presets_e_algo(void)
 {
     int32_t s;
     if (!on_notes_page() && (s = panel_enc(EN_PRESET)) != 0 && !ui.home && cur_page()->id[0] == PX_2M)
-        ui_message("GIRE KNOB 2 OU KNOB 3");            /* (DUAS MÃOS: cada lado tem o seu knob) */
+        ui_message(NO_SMK("GIRE KNOB 2 OU KNOB 3", "GIRE K2 OU K3"));            /* (DUAS MÃOS: cada lado tem o seu knob) */
     else if (!on_notes_page() && s) {
         /* PRESETS: o som seguinte da lista (a bateria: o kit), em toda página (0.5; antes só nas HOMES). Fora delas a janela lateral diz
          * qual entrou; na faixa dividida, o som do lado que ALGORITHM escolheu. Cada clique conta */
@@ -1332,6 +1351,9 @@ UI_SMALL static void ui_input(void)
     enc_hold = 0;                                       /* (panel.c: every knob readable again this pass) */
     if (pressed || notes)
         ui_input_ms = fm1_ms;
+#if BOARD_SMK37
+    smk_entrada(&pressed);                              /* pads, < e >, KNOB BANK, K1 (smk37_ui.c) */
+#endif
     remote_poll();                                      /* (2.7) the buttons over MIDI */
     play_confere(&pressed);                             /* chuvaFM: PLAY vale ao soltar; segurado, as camadas (essenciais.c) */
     maos_confere();
@@ -1392,7 +1414,11 @@ UI_SMALL static void ui_input(void)
         if (home == BT_TAP)
             home = BT_NONE;
     }
+#if BOARD_SMK37
+    layered = layers_input(notes | smk_usado, &pressed, home);
+#else
     layered = layers_input(notes, &pressed, home);
+#endif
     if (home_eat && !((fm1_in.buttons >> panel.btn[B_HOME]) & 1u)) {   /* (the HOME that unlocked: let go) */
         if (home == BT_TAP)
             home = BT_NONE;
@@ -1453,6 +1479,12 @@ UI_SMALL static void ui_input(void)
         kp_input(pressed);
         return;
     }
+#if BOARD_SMK37
+    if (ct_shown()) {                                   /* a HOME CONTROLES (smk37_controles.c) */
+        ct_input(pressed, home, smk_tocados, smk_extra);
+        return;
+    }
+#endif
     if (criador_aberto()) {                             /* chuvaFM: o criador de músicas (tela_criador.c) */
         tc_input(pressed, home, notes);
         return;
@@ -1494,7 +1526,7 @@ UI_SMALL static void ui_input(void)
         if (ev)
             ui.force = 1;
     }
-    for (id = 0; id < 14u; id++) {
+    for (id = 0; id < NBOTAO; id++) {
         if (!((pressed >> id) & 1u))
             continue;
         b = panel_btn_of(id);
@@ -1568,6 +1600,7 @@ UI_SMALL static void ui_input(void)
 
 /* ---------------------------------------------------- panel setup --- */
 /* 30 s without input: give up and keep the old table (a stuck key cannot hang the boot) */
+#if !BOARD_SMK37                                    /* (o do SMK-37: smk37_ui.c) */
 #define SETUP_IDLE_MS 30000u
 UI_SMALL static void panel_setup(void)
 {
@@ -1635,3 +1668,4 @@ timeout:
     ui.force = 1;
     ui_message("AJUSTE CANCELADO");
 }
+#endif

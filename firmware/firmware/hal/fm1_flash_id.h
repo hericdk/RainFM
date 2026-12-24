@@ -6,5 +6,11 @@
  * Any other id: the flash is left alone (saves stay in RAM, the update loader refuses). */
 #pragma once
 #ifndef FL_JEDEC_OK
+#if BOARD_SMK37
+/* SMK-37: 0xEB6014 lido num Pro, 0x856014 num Elite, 0xB36014 a mesma família (genkigenki/sloop-fm1 2cfc69409d,
+ * firmware/hal/fm1_flash_id.h:11-14). Todos de 1 MiB, mesmos comandos */
+#define FL_JEDEC_OK(id) ((id) == 0xEB6014u || (id) == 0x856014u || (id) == 0xB36014u)
+#else
 #define FL_JEDEC_OK(id) ((id) == 0x856014u || (id) == 0xB36014u)
+#endif
 #endif

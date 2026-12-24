@@ -24,6 +24,9 @@ enum { AJP_ENV, AJP_ENVD, AJP_LFO, AJP_LFO2, AJP_LFOD, AJP_FXBAT, AJP_VCO, AJP_F
        AJP_MIDI2, AJP_MIDI3, AJP_PARTES, AJP_MUSICA, AJP_MEUS, AJP_FERRA, AJP_ARP, AJP_ARP2, AJP_NOTAS,
        AJP_NOTAS2, AJP_BATERIA, AJP_BATERIA2, AJP_KIT, AJP_TAMBOR, AJP_PADRAO, AJP_TEMPO, AJP_FAIXAS, AJP_SONS, AJP_N };
 _Static_assert(AJP_N == NPAGES, "a ajuda conhece todas as páginas");
+#if BOARD_SMK37
+#include "smk37_ajuda.c"          /* os capítulos, os textos e o desenho do SMK-37 */
+#else
 static const uint16_t AJ_PAG[] = {
     AJ(B_FX, AJ_TOQUE, AJP_VCO), AJ(B_FX, AJ_TOQUE, AJP_FILTRO), AJ(B_FX, AJ_TOQUE, AJP_ECO), AJ(B_FX, AJ_TOQUE, AJP_ORBITA),
     AJ(B_FX, AJ_TOQUE, AJP_MESTRE), AJ(B_FX, AJ_TOQUE, AJP_FX), AJ(B_FX, AJ_TOQUE, AJP_SALA), AJ(B_FX, AJ_TOQUE, AJP_PEDAL),
@@ -135,6 +138,7 @@ static const char __attribute__((unused)) AJ_TXT[] =
     "TROCA O SOM DA FAIXA.|FAIXA DIVIDIDA: O LADO AZUL.\0"
     "O VOLUME DE TUDO.\0"
     "TOCAM O SOM.|BATERIA: BRANCA É UM TAMBOR.\0";
+#endif
 #include "ajuda_texto.h"
 #define AJ_FN UI_SMALL __attribute__((noinline)) static
 
@@ -192,6 +196,10 @@ AJ_FN void aj_input(uint32_t pressed, uint32_t home, uint32_t notas)
             aj_vai(b);
     if (notas)
         aj_vai(AJ_TECLA);
+#if BOARD_SMK37
+    if (smk_aj_pega(&b))
+        aj_vai(b);
+#endif
     if ((s = panel_enc(EN_SELECT)) != 0)
         aj.p = (uint8_t)clamp(aj.p + (s > 0 ? 1 : -1), 0, (int32_t)NELEM(AJ_PAG) - 1);
     for (b = EN_ALGO; b < NE; b++)                                      /* (girar mais não anda: SELECT passa as páginas) */
@@ -217,6 +225,11 @@ AJ_FN void aj_cena(uint32_t c)
         ui.layer = (uint8_t)(c - AJ_CAM);
     if (c == AJ_MENU)
         ui.menu = 1;
+#if BOARD_SMK37
+    if (c == AJ_CTL)
+        ct_draw();
+    else
+#endif
     if (c == AJ_CRIA)
         tc_draw();
     else if (c == AJ_GRAVA)
@@ -244,6 +257,7 @@ AJ_FN void aj_cena(uint32_t c)
     tl_r(0, 154, 240, 86, T_P);
     tl_moldura(4, 32, 124, 124, T_B);
 }
+#if !BOARD_SMK37                                                        /* (o do SMK-37: smk37_ajuda.c) */
 /* o FM-1 visto de cima, 100 x 66 em (134, 46); azul: onde pôr a mão */
 AJ_FN void aj_aparelho(uint32_t q)
 {
@@ -270,6 +284,7 @@ AJ_FN void aj_aparelho(uint32_t q)
         if (punch_key(i) < 0)
             tl_r(137 + punch_key(i - 1u) * 6 + 3, 84, 5, 14, T_P);
 }
+#endif
 /* uma linha do texto: os rótulos (até ":", no começo da linha ou da frase) em branco sobre azul, com 3 pontos de folga de cada lado */
 AJ_FN void aj_linha(char *s, int32_t y)
 {
@@ -314,7 +329,11 @@ AJ_FN void aj_texto(char *d, uint32_t p)
 }
 AJ_FN void aj_draw(void)
 {
+#if BOARD_SMK37
+    static const char *const NOME[] = {"K1 A K4", "K5", "K7", "K6", "K8", "TECLAS", "CHORD", "NOTE REPEAT", "< E >", "BANCOS", "PADS", "FADERS", "RODAS"};
+#else
     static const char *const NOME[6] = {"KNOB 1 A 4", "SELECT", "ALGORITHM", "PRESETS", "MASTER", "TECLAS"};
+#endif
     static const char *const GESTO[3] = {"TOQUE", "SEGURE", "GIRE"};
     uint32_t a = AJ_PAG[aj.p % NELEM(AJ_PAG)], q = a & 31u, i, n = 0, k = 0;
     char b[40], tx[AJ_TXT_MAX], *t = tx;
@@ -323,12 +342,16 @@ AJ_FN void aj_draw(void)
     for (i = 0; i < NELEM(AJ_PAG); i++)                                 /* em que página do capítulo */
         if ((AJ_PAG[i] & 31u) == q)
             k += i < aj.p, n++;
+#if BOARD_SMK37
+    aj_botoes(q);
+#else
     for (i = 0; i < NB; i++) {                                          /* os botões como no aparelho: OCT à esquerda, duas fileiras de seis */
         int32_t x = i < 12u ? 35 + (int32_t)(i % 6u) * 34 : 1, yy = 1 + (int32_t)(i < 12u ? i / 6u : i - 12u) * 15;
         if (i == q)
             tl_r(x, yy, 33, 14, T_A);
         tl_g(B_NAME[i], x + 17, yy + 4, T_B, 1, 1);
     }
+#endif
     if (q >= NB) {                                                      /* (knobs e teclas não são botão: o nome junto do desenho) */
         w = tl_larg(NOME[q - NB], 1);
         tl_r(181 - w / 2, 33, w + 8, 11, T_A);
@@ -351,17 +374,17 @@ AJ_FN void aj_draw(void)
             break;
     }
     if (n > 1u) {
-        w = tl_larg("SELECT", 1);
+        w = tl_larg(NO_SMK("SELECT", "K5"), 1);
         tl_r(1, 229, w + 6, 11, T_A);
-        tl_g("SELECT", 4, 231, T_B, 1, 0);
+        tl_g(NO_SMK("SELECT", "K5"), 4, 231, T_B, 1, 0);
         str_cpy(b, ": ", sizeof b);
         fmt_int(b + 2, (int32_t)k + 1);
         ri_junta(b, sizeof b, "/");
         fmt_int(b + str_len(b), (int32_t)n);
         tl_g(b, w + 8, 231, T_B, 1, 0);
     }
-    w = 236 - tl_larg("HOME SAI", 1);
+    w = 236 - tl_larg(NO_SMK("HOME SAI", "PATCH SAI"), 1);
     tl_g("OCT- MENU", w - 12, 231, T_B, 1, 2);
     tl_r(w - 7, 234, 2, 2, T_B);
-    tl_g("HOME SAI", 236, 231, T_B, 1, 2);
+    tl_g(NO_SMK("HOME SAI", "PATCH SAI"), 236, 231, T_B, 1, 2);
 }

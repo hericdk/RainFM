@@ -1,0 +1,10 @@
+{
+ "trocas": {
+  "smk37_tela_test.mjs": [
+   ["/SUBA/", "/UP TO/"],
+   ["/VOL GERAL/", "/MAIN VOL/"],
+   ["/COMO ANTES/", "/AS BEFORE/"]
+  ]
+ },
+ "ficam": {}
+}

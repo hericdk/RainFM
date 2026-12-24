@@ -18,7 +18,7 @@ UI_SMALL static void song_sane(void)                         /* a bad chain (bla
 /* chuvaFM: uma parte sem música, e o que fazer: SAVE segurado + as teclas brancas 5 a 8 guardam em A a D */
 UI_SMALL static void parte_vazia(uint32_t s)
 {
-    static char d[] = "SEGURE SAVE + TECLA BRANCA 5";
+    static char d[] = NO_SMK("SEGURE SAVE + TECLA BRANCA 5", "SEGURE BT + TECLA BRANCA 5");
     char b[2] = {(char)('A' + (s & 3u)), 0};
     d[sizeof d - 2u] = (char)('5' + (s & 3u));
     ui_say("NADA GUARDADO NA PARTE ", b);

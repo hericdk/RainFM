@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RainFM · firmware for the M-VAVE FM-1</title>
-<meta name="description" content="A free, open firmware for the M-VAVE FM-1. Play it in the browser and install it over USB.">
+<title>RainFM · firmware for the M-VAVE FM-1 and SMK-37 PRO</title>
+<meta name="description" content="A free, open firmware for the M-VAVE FM-1 and SMK-37 PRO, in English and Portuguese. Play it in the browser and install it over USB.">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://hericdk.github.io/RainFM/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="RainFM · firmware for the M-VAVE FM-1">
+<meta property="og:title" content="RainFM · firmware for the M-VAVE FM-1 and SMK-37 PRO">
 <meta property="og:description" content="Play it in the browser and install it over USB.">
 <meta property="og:url" content="https://hericdk.github.io/RainFM/">
 <meta property="og:image" content="https://hericdk.github.io/RainFM/media/abertura.png">
@@ -31,49 +31,67 @@
   <aside class="lado">
     <h2 data-t="inst"></h2>
     <ol><li data-t="p1"></li><li data-t="p2"></li><li data-t="p3"></li></ol>
+    <fieldset class="idioma"><legend data-t="telas_em"></legend><label><input type="radio" name="fw" value="pt"> <span lang="pt-BR">Português</span></label><label><input type="radio" name="fw" value="en"> <span lang="en">English</span></label></fieldset>
     <button id="instalar" class="azul" type="button" data-t="botao"></button>
     <progress id="barra" max="100" value="0" hidden></progress>
     <p id="estado" class="forte" role="status"></p>
     <p data-t="cabo"></p>
-    <p class="links"><a href="release/rainfm-0.5.fwsc" download data-t="baixar"></a><a href="https://github.com/hericdk/RainFM" data-t="codigo"></a></p>
+    <p class="links"><a id="baixar" href="release/rainfm-1.0-fm1-en.fwsc" download data-t="baixar"></a><a href="#smk37" data-t="tem_smk"></a><a href="https://github.com/hericdk/RainFM" data-t="codigo"></a></p>
     <p class="risco" data-t="risco"></p>
     <details><summary data-t="antes"></summary><ul><li data-t="a1"></li><li data-t="a2"></li><li data-t="a3"></li></ul></details>
     <details><summary data-t="erro"></summary><ul><li data-t="e1"></li><li data-t="e2"></li><li data-t="e3"></li></ul></details>
     <details><summary data-t="volta"></summary><ul><li><span data-t="v1"></span> <a href="https://isod89.github.io/sloop-fm1/">Sloop</a>. <span data-t="v1b"></span></li><li><span data-t="v2"></span> <a href="https://www.m-vave.com/download">M-VAVE</a>, <span data-t="v2b"></span></li></ul></details>
     <details id="detalhe" hidden><summary data-t="registro"></summary><pre id="registro"></pre></details>
   </aside>
+  <section class="smk" id="smk37">
+    <div>
+      <h2 data-t="smk"></h2>
+      <p data-t="smk1"></p>
+      <ul><li data-t="smk2"></li><li data-t="smk3"></li><li data-t="smk4"></li></ul>
+      <p class="links"><a href="release/rainfm-1.0-smk37-pt.fwsc" download data-t="smk_pt"></a><a href="release/rainfm-1.0-smk37-en.fwsc" download data-t="smk_en"></a></p>
+      <p class="risco" data-t="smk_risco"></p>
+      <h3 data-t="smk_inst"></h3>
+      <ol><li><span data-t="smk_a"></span> <a href="https://github.com/hericdk/RainFM/archive/refs/heads/main.zip" data-t="smk_zip"></a></li><li data-t="smk_b"></li><li><span data-t="smk_c"></span><pre id="cmd" tabindex="0"></pre></li></ol>
+      <p data-t="smk_d"></p>
+      <p><a id="mapa" href="https://github.com/hericdk/RainFM/blob/main/GUIDE.md#smk-37-pro" data-t="smk_mapa"></a></p>
+    </div>
+    <div class="grade g2">
+      <figure><picture data-g="smk-controles"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_smk-controles"></figcaption></figure>
+      <figure><picture data-g="smk-toque"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_smk-toque"></figcaption></figure>
+    </div>
+  </section>
   <section class="telas">
     <h2 data-t="tem"></h2>
     <div class="grade g3">
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/abertura.png"><img src="media/abertura.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_abertura"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/criador.png"><img src="media/criador.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_criador"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/mesa.png"><img src="media/mesa.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_mesa"></figcaption></figure>
+      <figure><picture data-g="abertura"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_abertura"></figcaption></figure>
+      <figure><picture data-g="criador"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_criador"></figcaption></figure>
+      <figure><picture data-g="mesa"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_mesa"></figcaption></figure>
     </div>
     <h2 data-t="sons"></h2>
     <p data-t="sons2"></p>
     <div class="grade g4">
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/voz.png"><img src="media/voz.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_voz"></figcaption><button id="ouvir" class="azul" type="button" data-t="ouvir"></button></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/piano.png"><img src="media/piano.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_piano"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/violao.png"><img src="media/violao.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_violao"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/sanfona.png"><img src="media/sanfona.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_sanfona"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/lencol.png"><img src="media/lencol.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_lencol"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/areia.png"><img src="media/areia.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_areia"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/globo.png"><img src="media/globo.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_globo"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/mar.png"><img src="media/mar.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_mar"></figcaption></figure>
+      <figure><picture data-g="voz"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_voz"></figcaption><button id="ouvir" class="azul" type="button" data-t="ouvir"></button></figure>
+      <figure><picture data-g="piano"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_piano"></figcaption></figure>
+      <figure><picture data-g="violao"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_violao"></figcaption></figure>
+      <figure><picture data-g="sanfona"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_sanfona"></figcaption></figure>
+      <figure><picture data-g="lencol"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_lencol"></figcaption></figure>
+      <figure><picture data-g="areia"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_areia"></figcaption></figure>
+      <figure><picture data-g="globo"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_globo"></figcaption></figure>
+      <figure><picture data-g="mar"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_mar"></figcaption></figure>
     </div>
     <h2 data-t="efs"></h2>
     <p data-t="efs2"></p>
     <div class="grade g5">
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/vcf.png"><img src="media/vcf.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_vcf"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/dly.png"><img src="media/dly.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_dly"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/orbita.png"><img src="media/orbita.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_orbita"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/eclipse.png"><img src="media/eclipse.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_eclipse"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/efeitos.png"><img src="media/efeitos.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_efeitos"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/sala.png"><img src="media/sala.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_sala"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/pedal.png"><img src="media/pedal.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_pedal"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/mistura.png"><img src="media/mistura.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_mistura"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/textura.png"><img src="media/textura.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_textura"></figcaption></figure>
-      <figure><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/parado/fatiador.png"><img src="media/fatiador.gif" width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_fatiador"></figcaption></figure>
+      <figure><picture data-g="vcf"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_vcf"></figcaption></figure>
+      <figure><picture data-g="dly"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_dly"></figcaption></figure>
+      <figure><picture data-g="orbita"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_orbita"></figcaption></figure>
+      <figure><picture data-g="eclipse"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_eclipse"></figcaption></figure>
+      <figure><picture data-g="efeitos"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_efeitos"></figcaption></figure>
+      <figure><picture data-g="sala"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_sala"></figcaption></figure>
+      <figure><picture data-g="pedal"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_pedal"></figcaption></figure>
+      <figure><picture data-g="mistura"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_mistura"></figcaption></figure>
+      <figure><picture data-g="textura"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_textura"></figcaption></figure>
+      <figure><picture data-g="fatiador"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_fatiador"></figcaption></figure>
     </div>
     <h2 data-t="toq"></h2>
     <p data-t="toq2"></p>

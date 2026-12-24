@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """RainFM: os textos da AJUDA em menos espaço. Lê AJ_TXT em firmware/src/tela_ajuda.c (é lá que se escreve) e grava a mesma
 coisa com um dicionário de pares: cada código de 0xA0 em diante (menos 0xC3, do UTF-8) vale outros dois. Sem perda.
-O build roda sozinho.   gen_ajuda.py saida.h"""
+O build roda sozinho.   gen_ajuda.py saida.h [--smk37: os do SMK-37 PRO, em smk37_ajuda.c]"""
 import re
 import sys
 from collections import Counter
@@ -11,8 +11,8 @@ from pathlib import Path
 LIVRES = [c for c in range(0xA0, 0x100) if c != 0xC3]
 
 
-def textos():
-    s = (Path(__file__).resolve().parent.parent / "firmware/src/tela_ajuda.c").read_text(encoding="utf-8")
+def textos(smk):
+    s = (Path(__file__).resolve().parent.parent / "firmware/src" / ("smk37_ajuda.c" if smk else "tela_ajuda.c")).read_text(encoding="utf-8")
     i = s.index("AJ_TXT[] =")
     b = "".join(re.findall(r'"([^"]*)"', s[i:s.index(";\n", i)])).encode("utf-8")
     assert b.endswith(b"\\0") and b.count(b"\\") == b.count(b"\\0"), "AJ_TXT: só \\0 no fim de cada página"
@@ -55,7 +55,7 @@ def solta(p, par):
 
 
 if __name__ == "__main__":
-    P = textos()
+    P = textos("--smk37" in sys.argv)
     A, par = aperta(P)
     assert [solta(p, par) for p in A] == P
     d = dict(par)

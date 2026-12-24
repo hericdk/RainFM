@@ -6,6 +6,13 @@
  * pattern and the pattern parameters of its track_t). The parts share one budget of
  * NVOICE sounding voices (voice.c). */
 #include <stdint.h>
+
+/* um texto que cita um botão ou um knob: o do FM-1 e o do SMK-37 PRO (cada um inteiro: tools/idioma.py) */
+#if BOARD_SMK37
+#define NO_SMK(fm1, smk) smk
+#else
+#define NO_SMK(fm1, smk) fm1
+#endif
 #define NVOICE 8                 /* voices per part, and the budget shared by all parts */
 #define NPOLY 8
 #define NPART 3                  /* synth parts: tracks 1..3 */
@@ -445,6 +452,10 @@ static inline const track_t *dono(const track_t *t) { return t == TMAO ? &trk[ma
 /* silent: MUTE, or another track is soloed */
 static int trk_silent(const track_t *t)
 {
+#if BOARD_SMK37
+    if (t == TMAO && !split_on)
+        return 0;                                 /* (o som dos pads NOTA não é de faixa nenhuma) */
+#endif
     uint32_t i = (uint32_t)((t = dono(t)) - trk);
     return t->p[P_MUTE] || (song.solo && !((song.solo >> i) & 1u));
 }

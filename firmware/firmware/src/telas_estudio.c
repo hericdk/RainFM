@@ -274,15 +274,15 @@ UI_SMALL __attribute__((noinline)) static void es_toc(int32_t c, int32_t y)     
 /* escolher os quatro knobs do PERSONALIZADO (ui_input.c kp_input) */
 UI_SMALL static int es_meus_knobs(void)
 {
-    static const char *const K[4] = {"KNOB1", "KNOB2", "KNOB3", "KNOB4"};
+    static const char *const K[4] = {NO_SMK("KNOB1", "K1"), NO_SMK("KNOB2", "K2"), NO_SMK("KNOB3", "K3"), NO_SMK("KNOB4", "K4")};
     uint32_t k, v = ce.mexe >= 0 ? (uint32_t)ce.mexe : rd.ult[NPAGES + 18u] & 3u, f = knob_meu[v] % KF_N;
     for (k = 0; k < 4u; k++)
         rod_num(k, K[k], (int32_t)(knob_meu[k] % KF_N), 0, KF_N - 1), str_cpy(rod[k].v, KF[knob_meu[k] % KF_N].nome, sizeof rod[k].v);
-    tl_alto("OS SEUS KNOBS DA HOME", 121, 6, T_B, 1);
+    tl_alto(NO_SMK("OS SEUS KNOBS DA HOME", "OS SEUS KNOBS K1 A K4"), 121, 6, T_B, 1);
     tl_g(KF[f].nome, 121, 62, T_B, str_len(KF[f].nome) > 8u ? 3 : 4, 1);
     tl_alto(KF[f].diz, 121, 102, T_B, 1);
     tl_g("GIRE UM KNOB: MUDA A FUNÇÃO", 121, 136, T_B, 1, 1);
-    tl_g("HOME GUARDA E SAI", 121, 150, T_B, 1, 1);
+    tl_g(NO_SMK("HOME GUARDA E SAI", "PATCH GUARDA E SAI"), 121, 150, T_B, 1, 1);
     rodape(NPAGES + 18u);
     return 1;
 }
@@ -309,7 +309,7 @@ UI_SMALL __attribute__((noinline)) static void es_knobs(void)
             if (mao_aqui())
                 rod_texto(i, KF[f].nome, N_MAOS[maos_modo % 3]), rod[i].n = 3, rod[i].k = (uint8_t)maos_modo;
             else
-                rod_texto(i, KF[f].nome, (ce.mexe >= 0 ? (uint32_t)ce.mexe : rd.vez) != i ? "-" : split_on ? "OUTRA FAIXA" : "DIVIDA EM GLO 3");
+                rod_texto(i, KF[f].nome, (ce.mexe >= 0 ? (uint32_t)ce.mexe : rd.vez) != i ? "-" : split_on ? "OUTRA FAIXA" : NO_SMK("DIVIDA EM GLO 3", "DIVIDA EM GLOBE 3"));
         }
         else if (f == KF_EFEITO)
             eh_mostra(i, *vp);
@@ -947,10 +947,10 @@ nome:
     if (sobe) {                                         /* os quatro knobs: sobem quando um gira, e descem sozinhos */
         rod_zera();
         if (j2) {
-            rod_num(0, "PRESETS: GRUPO", (int32_t)j + 1, 1, 9);
+            rod_num(0, NO_SMK("PRESETS: GRUPO", "K6: GRUPO"), (int32_t)j + 1, 1, 9);
             str_cpy(rod[0].v + str_len(rod[0].v), "/", 2);
             fmt_int(rod[0].v + str_len(rod[0].v), (int32_t)ng);
-            rod_texto(1, "ALGORITHM: MOTOR", dir);
+            rod_texto(1, NO_SMK("ALGORITHM: MOTOR", "K7: MOTOR"), dir);
         } else
             es_knobs();                                 /* (os mesmos da HOME 1) */
         es_quatro(240 - sobe, j2 ? 2 : 4);

@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// RainFM: a fluidez das telas (tela.c, a folha fina). O cabo da tela leva 12 milhões de bits por segundo: o
+// que se mede aqui é quanto vai por ele em cada quadro, e que a tela é ponto a ponto a mesma de quando ia em blocos grandes.
+//   node tests/retorno05_fluidez.mjs [arquivo.wasm]   sai 1 se algo falhar
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { Roda } from '../emulador/foto.mjs';
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), W = process.argv[2] || AQUI + '/../build/chuvafm.wasm', V13 = AQUI + '/../_etapas/0.5-etapa13/chuvafm-0.5-etapa13.wasm';
+let ruim = 0; const diz = (ok, o) => { if (!ok) ruim++; console.log(ok ? 'ok   ' : 'FALHA', o); }, CAL = [0, 1, 2, 3];
+const criador = (w, est) => { const r = new Roda(w); r.ms(600); for (const x of ['home', 'home', '900ms', ...(est ? ['select+' + est, '700ms'] : [])]) r.faz(x); for (let i = 0; i < 4 && !r.m.le('toca'); i++) r.faz('play'), r.ms(400); r.m.e.emu_cena?.(0); return r; };      // (etapa 15: a cena já vem andando; emu_cena(0) a põe no começo da música, como era na 13)
+const vol = (r, v) => CAL.forEach(i => i < 3 ? r.m.poe('P_LEVEL', v, i) : r.m.poe('G_DRLVL', v)), BL = 128 / 44100 * 1000;
+// o laço do aparelho: o quadro seguinte só começa depois de tudo ir para a tela. ms por quadro no cabo, com os 11 bytes de comando de cada janela
+const mede = (r, seg, mao) => { const e = r.m.e, v = []; let t = 0, deve = 0; while (t < seg * 1000) { const a = e.emu_px(), b = e.emu_jan ? e.emu_jan() : 0; if (mao) mao(r, v.length); e.emu_frame(); const j = e.emu_jan ? e.emu_jan() - b : 20, ms = ((e.emu_px() - a) * 16 + j * 88) / 12000; v.push(ms); deve += Math.max(15, ms); while (deve > 0) e.emu_render(128), deve -= BL, t += BL; } const s = v.slice().sort((a, b) => a - b); return { med: v.reduce((a, b) => a + b) / v.length, alto: s[s.length * .99 | 0] }; };
+
+// ---- 1. quanto vai para a tela
+for (const [n, prep, mao, max] of [['GLO 1', () => {}, 0, 6], ['GLO 1, volumes no máximo', r => vol(r, 127), 0, 7], ['GLO 1, girando os volumes', () => {}, (r, i) => { if (i % 3 === 0) r.m.gira('k' + (1 + (i >> 5) % 4), i >> 7 & 1 ? 1 : -1); }, 9], ['GLO segurado', r => { r.faz('glo_'); r.ms(600); }, 0, 7]])
+  { const o = [W, V13].filter(w => fs.existsSync(w)).map(w => { const l = [0, 6, 15, 22, 36, 42].map(est => { const r = criador(w, est); for (let i = 0; i < 6 && r.m.titulo() !== 'MIXER'; i++) r.faz('glo'); r.ms(1700); prep(r); r.ms(900); return mede(r, 5, mao); }); return { med: l.reduce((a, b) => a + b.med, 0) / l.length, alto: Math.max(...l.map(x => x.alto)) }; });
+    diz(o[0].med < max && o[0].alto < 15, `${n}: ${o[0].med.toFixed(1)} ms por quadro no cabo da tela, 99% abaixo de ${o[0].alto.toFixed(1)}` + (o[1] ? ` (etapa 13: ${o[1].med.toFixed(1)} e ${o[1].alto.toFixed(1)})` : '')); }
+
+// as outras telas pesadas: a página, o criador e a HOME 2, com a música tocando
+{ const abre = (r, b, t) => { r.faz('home'); for (let i = 0; i < 14 && r.m.titulo() !== t; i++) r.faz(b), r.ms(80); return r.m.titulo() === t; };
+  for (const [n, vai, max] of [['FX PEDAL', r => abre(r, 'fx', 'INSERT'), 6], ['SEL 2', r => abre(r, 'sel', 'SEL 2'), 6], ['LFO', r => abre(r, 'lfo', 'LFO'), 7],
+    ...[[16, 14], [30, 14], [18, 14], [38, 14], [0, 6]].map(([e, m]) => ['criador, estilo ' + (e + 1), e, m]),
+    ...[['BRASS SECT', '9:3', 6], ['SYNC LEAD', '6:6', 8], ['BOWED MTL', '10:3', 14], ['OCEAN', '11:4', 5], ['VENTO', '11:0', 3]].map(([s, x, m]) => ['HOME 2, ' + s, r => { r.faz('home'); r.faz('faixa:0'); r.faz('som:' + x); for (let i = 0; i < 4 && r.m.titulo() !== 'PRESETS'; i++) r.faz('home'), r.ms(200); return r.m.titulo() === 'PRESETS' && r.m.somDe(0).replace('WIND', 'VENTO') === s; }, m])]) {
+    const o = [W, V13].filter(w => fs.existsSync(w)).map(w => { const r = criador(w, typeof vai === 'number' ? vai : 6), ok = typeof vai === 'number' || vai(r); r.ms(2000); return { ok, ...mede(r, 4) }; });
+    diz(o[0].ok && o[0].med < max, `${n}: ${o[0].med.toFixed(1)} ms por quadro no cabo da tela` + (o[1] ? ` (etapa 13: ${o[1].med.toFixed(1)})` : '')); } }
+
+// ---- 2. a mesma tela, quadro a quadro, entrando e saindo por todo lado, com avisos, janelas, MENU, AJUDA, REC e telas cheias por cima
+if (fs.existsSync(V13)) { const G = ['glo', '900ms'], casos = {
+    'GLO 1 com o criador': ['*', ...G, '4000ms', 'k1-9', 'k1-9', 'k1-9', 'k1-9', 'k1-9', 'k1-9', 'k1-9', 'k1-9', '1500ms', 'k1+9', 'k1+9', 'k1+9', '1000ms', 'faixa:2', '1500ms', 'k4+5', 'k4-9', '900ms'],
+    'GLO segurado, SOLO, CALAR e VIRADA': ['*', ...G, 'glo_', '2000ms', 'w0', '500ms', 'w5', '900ms', 'w5', 'w8', '500ms', 'b0', '700ms', '-glo', '900ms'],
+    'entrando e saindo': ['*', ...G, 'save', '300ms', 'glo', '500ms', 'fx', '300ms', 'glo', '500ms', 'home', '500ms', 'glo', '500ms', 'home', '200ms', 'home', '600ms', 'glo', '600ms', 'env', '40ms', 'glo', '600ms', 'arp', '100ms', 'glo', '700ms', 'seq', '500ms', 'glo', '700ms'],
+    'sons, oitava e avisos por cima': ['*', ...G, 'presets+2', '600ms', 'select+2', '600ms', 'oct+', 'oct+', '700ms', 'oct-', '400ms', 'w3', 'w5', '500ms', 'algorithm+1', '900ms'],
+    'REC, PLAY e camadas': ['*', ...G, 'rec', '900ms', 'w3', '500ms', 'rec', '700ms', 'rec_', '1300ms', '-rec', '500ms', 'play_', '900ms', 'k1+1', '-play', '700ms', 'edit_', '500ms', '-edit', 'arp_', '400ms', '-arp', 'seq_', '400ms', '-seq', 'glo', '700ms', 'play', '900ms', 'play', '900ms'],
+    // (a AJUDA mudou de texto e de ordem na etapa 14: a tela dela é conferida em 3 e em retorno05_ajuda)
+    'MENU': ['*', ...G, 'home_', '900ms', '-home', '600ms', 'select+2', '600ms', 'k2+1', '400ms', 'select+2', '400ms', 'oct+', '900ms', 'select+1', '600ms', 'home', '600ms', 'glo', '900ms'],
+    'criador: estilos, PLAY, REC e a legenda que desce': ['*', '900ms', 'select+9', '500ms', 'play', '900ms', 'k2+3', '700ms', 'k4+5', '1500ms', 'rec', '900ms', 'w3', '500ms', 'rec', '600ms', 'select+15', '500ms', 'play', '400ms', 'play', '3000ms', 'home', '300ms', 'home', 'home', '900ms'],
+    'criador, os raios que viram a chuva': ['*', '*24', '6000ms'],
+    'FX, SEL, LFO, ENV e EDIT, com aviso por cima': ['*', 'home', ...['fx', 'sel', 'lfo', 'env', 'edit'].flatMap(b => [...Array(6)].flatMap((_, i) => [b, ['40ms', '200ms', '900ms'][i % 3], 'k1+3', '100ms', i & 1 ? 'oct+' : 'oct-', '300ms'])), 'home', '600ms'],
+    'HOME 1 e HOME 2, trocando de som': ['*', 'home', '300ms', 'faixa:0', ...['9:3', '6:6', '10:3', '1:0', '9:1', '16:0', '13:0'].flatMap(s => ['som:' + s, 'home', '60ms', 'w3_', 'home', '500ms', '-w3', 'k1+4', '400ms', 'fx', '80ms', 'home', '200ms', 'home', '700ms'])],
+    'parado': ['glo', '2000ms', 'glo_', '1500ms', '-glo', 'env', '300ms', 'glo', '500ms', 'w3', '600ms'] };
+  // (as marcas do alto contam as páginas, e a etapa 13 tinha 4: as linhas 0 a 13 ficam de fora. Etapa 15: com a música parada, a cena do criador, linhas 26 a 127, anda, e na 13 não; o resto da tela é conferido. Tocando, emu_cena(0) desfaz os compassos inteiros que a 15 soma quando a música recomeça)
+  for (const [n, l] of Object.entries(casos)) { let q = 0, dif = 0; const v = [W, V13].map(w => { const f = [], r = l[0] === '*' ? criador(w, l[1] === '*24' ? 24 : 6) : new Roda(w); let tocava = 1; r.aoQuadro = () => { const toca = r.m.le('toca'), livre = n.startsWith('criador:') && !(toca && tocava); if (toca) r.m.e.emu_cena?.(0); tocava = toca; f.push([r.m.tela().slice(), r.m.titulo(), livre]); }; for (const x of l) if (x[0] !== '*') r.faz(x); return f; }); v[0].forEach(([a, t], i) => { q++; const b = v[1][i][0]; for (let z = 14 * 240; z < 57600; z++) if (a[z] !== b[z] && !(v[0][i][2] && z >= 26 * 240 && z < 128 * 240)) { if (!dif++) console.log('      difere:', n, 'quadro', i, t, z % 240, z / 240 | 0); break; } }); diz(!dif && v[0].length === v[1].length, `${n}: ${q} quadros iguais aos da etapa 13`); } }
+// ---- 3. nada velho fica na tela: a folha mandada em pedaços é a mesma mandada inteira
+for (const [n, ini] of [['GLO 1', r => { for (let i = 0; i < 6 && r.m.titulo() !== 'MIXER'; i++) r.faz('glo'); }], ['AJUDA', r => { r.faz('home_'); r.ms(900); r.faz('-home'); r.faz('oct+'); }], ...[['OCEAN', '11:4'], ['VENTO', '11:0']].map(([s, x]) => [s, r => { r.faz('home'); r.faz('faixa:0'); r.faz('som:' + x); r.faz('fx'); }])])
+{ let dif = 0, q = 0; const r = criador(W, 36); ini(r); for (let i = 0; i < 60; i++) { r.ms(70 + i % 7 * 9); if (i % 9 === 4) r.faz('w' + i % 16 + '_'); if (i % 9 === 7) r.faz('-w' + (i - 3) % 16); if (i === 20) r.faz('k2-9'); if (i === 40) r.faz(n === 'GLO 1' ? 'glo_' : 'home'); r.m.e.emu_quadro(-1); const a = r.m.tela().slice(); r.m.e.emu_inteira(); const b = r.m.tela(); q++; for (let z = 0; z < 57600; z++) if (a[z] !== b[z] && !(n === 'AJUDA' && z % 240 > 4 && z % 240 < 127 && z > 33 * 240 && z < 155 * 240)) { dif++; break; } }   /* (a miniatura da AJUDA anda com a música a cada desenho) */ diz(!dif, `${n}: a tela aos pedaços é a tela inteira (${q} quadros)`); }
+console.log(ruim ? `${ruim} FALHAS` : 'tudo certo'); process.exit(ruim ? 1 : 0);
