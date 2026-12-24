@@ -8,7 +8,7 @@ mkdir -p build/smk37
 if [ "$1" = "--idioma" ]; then
     I="$2"; S="${3:-$R/build/smk37/rainfm-smk37-$I.wasm}"
     "${PYTHON:-/usr/bin/python3}" tools/idioma.py "$I"
-    exec "build/$I/firmware/emulador/compila-smk37.sh" "$S"
+    exec sh "build/$I/firmware/emulador/compila-smk37.sh" "$S"
 fi
 SAI="${1:-$R/build/smk37/rainfm-smk37.wasm}"
 "${PYTHON:-/usr/bin/python3}" tools/gen_ajuda.py build/gen/ajuda_texto.h --smk37 > /dev/null

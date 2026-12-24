@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "RainFM 1.0"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
+#define FELUCCA_VERSION "RainFM 1.1"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
                                         * O menu SOBRE mostra o que vem depois do nome (telas_ritmo.c ri_sobre: + 7) */
 #endif
 static void project_save(uint32_t slot);
@@ -156,6 +156,10 @@ UI_SMALL static uint32_t page_first(uint32_t fam)
 
 /* transient message in the top bar: a + b. chuvaFM: ui_dica, uma segunda linha que diz o que fazer (0: não há) */
 static const char *ui_dica;
+#if BOARD_SMK37
+static uint8_t smk_aviso;                        /* o recado de agora é da roda (smk37_ui.c): 1 a esquerda, 2 a direita, 3 o efeito de FX + PITCH */
+static uint8_t smk_barra[2];                     /* a barra dele: onde começa e a largura */
+#endif
 UI_SMALL static void ui_say(const char *a, const char *b)
 {
     uint32_t n;
@@ -164,6 +168,9 @@ UI_SMALL static void ui_say(const char *a, const char *b)
     str_cpy(ui.msg + n, b, sizeof ui.msg - n);
     ui.msg_t = 40;
     ui_dica = 0;
+#if BOARD_SMK37
+    smk_aviso = 0;
+#endif
 }
 
 UI_SMALL static void ui_message(const char *s) { ui_say(s, ""); }

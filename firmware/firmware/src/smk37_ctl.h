@@ -15,12 +15,17 @@ enum { SMK_LUZ_TEMPO, SMK_LUZ_FAIXAS, SMK_LUZ_PARADA, SMK_LUZ_N };
 typedef struct {
     uint16_t marca;
     uint8_t versao, np;           /* np: P_COUNT de quem gravou */
-    uint8_t knob[2][4], fader[2][4], roda[2], luz, brilho, toque, livre[3];    /* knob: K5..K8, dois bancos; toque: 0 LEVE, 1 NORMAL, 2 FIRME */
+    uint8_t knob[2][4], fader[2][4], roda[2], luz, brilho, toque;    /* knob: K5..K8, dois bancos; toque: 0 LEVE, 1 NORMAL, 2 FIRME */
+    uint8_t igual, roda_fx[2];    /* (eram zeros na 1.0) igual: 1 = os pads tocam sempre com a mesma força; FX seguro + a roda: efeito + 1, para cima e para baixo (0: SMK_RODA_FAB) */
     smk_pad_t pad[SMK_NBANCO][16];                             /* na ordem de leitura: 0..7 a fila de cima, 8..15 a de baixo */
     smk_som_t som[SMK_NSOM];
 } smk_ctl_t;
 #define SMK_BAIXA __attribute__((section(".lowram")))           /* a memória que sobra abaixo da RAM (app.ld) */
 static smk_ctl_t smk_ctl SMK_BAIXA;
+_Static_assert(sizeof(smk_ctl_t) == 884u, "CONTROLES: a cópia guardada pela 1.0 continua valendo");
+static const uint8_t SMK_RODA_FAB[2] = {1, 6};                 /* LOOP 8 e FREIO (punch.c PX_*) */
+UI_SMALL static uint32_t smk_roda_fx(uint32_t i) { return smk_ctl.roda_fx[i] ? smk_ctl.roda_fx[i] - 1u : SMK_RODA_FAB[i]; }
+#define SMK_KB_RODA 0x80000000u   /* punch.keybit: quem segura o efeito é a roda */
 #define SMK_EV 0xF0u              /* uma trava livre da bateria com este parâmetro: um toque de pad NOTA gravado (smk37_pads.c) */
 static volatile uint8_t smk_thr;                               /* ECO e SALA lançados pelos pads (como thr_req, fx.c) */
 static volatile uint8_t smk_ctl_tela;                          /* na HOME CONTROLES, um pad seguro espera a tecla: a tecla não toca */

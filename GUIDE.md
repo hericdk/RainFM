@@ -1,13 +1,13 @@
-# RainFM 1.0: install, go back, use
+# RainFM 1.1: install, go back, use
 
 > **The first part is only for the M-VAVE FM-1.** Never install an FM-1 file on a SMK-37 or on any other device. The SMK-37 PRO has its own file and its own section, [at the end](#smk-37-pro).
 
-RainFM 1.0 comes in two files that differ only in the text on the screen. The sounds are the same, and so are the songs, the settings and the sound numbers. You can change from one language to the other whenever you like: install the other file on top.
+RainFM 1.1 comes in two files that differ only in the text on the screen. The sounds are the same, and so are the songs, the settings and the sound numbers. You can change from one language to the other whenever you like: install the other file on top.
 
 | File | Screen language |
 |---|---|
-| `../release/rainfm-1.0-fm1-en.fwsc` | English |
-| `../release/rainfm-1.0-fm1-pt.fwsc` | Portuguese |
+| `../release/rainfm-1.1-fm1-en.fwsc` | English |
+| `../release/rainfm-1.1-fm1-pt.fwsc` | Portuguese |
 
 Third-party firmware is at your own risk and comes with no warranty.
 
@@ -45,7 +45,7 @@ Installing does not erase your songs. The backup is there in case something goes
 cd firmware && python3 tools/chuvafm_copia.py guardar
 ```
 
-It ends with a list of what was saved and the name of the file, inside `RainFM-backups`, in your home folder. Backups made with RainFM 0.5 also work with 1.0, in both languages.
+It ends with a list of what was saved and the name of the file, inside `RainFM-backups`, in your home folder. Backups made with RainFM 0.5 also work with 1.1, in both languages.
 
 **Saved:** the current song, parts A to D, the song order, your sounds, FM6 sounds, SYN kits, slots USR1 to USR4, MIDI, colors and settings. **Not saved:** the HOME KNOBS choice and songs imported for the FM1 Quest games.
 
@@ -72,7 +72,7 @@ If this does not work, stop here.
 ## 3. Install
 
 ```bash
-cd firmware && python3 tools/fm1_install.py ../release/rainfm-1.0-fm1-en.fwsc
+cd firmware && python3 tools/fm1_install.py ../release/rainfm-1.1-fm1-en.fwsc
 ```
 
 1. The program shows the file and the device, and asks `Install?`. Type `y` and press Enter.
@@ -86,10 +86,10 @@ Then unplug the USB cable and plug it back in once, so the Mac finds the audio i
 **How to know it worked**
 
 - When it turns on, the name **RainFM** appears over a train at night, in the rain. The scene is different each time.
-- Hold HOME, turn SELECT to **SYS** and turn KNOB 3 (**ABOUT**) to the right. It should say VERSION **1.0**.
+- Hold HOME, turn SELECT to **SYS** and turn KNOB 3 (**ABOUT**) to the right. It should say VERSION **1.1**.
 - Your parts and sounds are still there. Save a part, turn it off and on, and see that it stays.
 
-RainFM 0.5 and 1.0 and some versions of Sloop answer `FM-1_900` to `--info`, so check the version on the screen.
+RainFM 0.5, 1.0 and 1.1 and some versions of Sloop answer `FM-1_900` to `--info`, so check the version on the screen.
 
 ## 4. Go back to Sloop
 
@@ -175,17 +175,18 @@ Brazilian styles keep their own names. NORTHEAST and BAHIA are regions of Brazil
 
 | Control | What it does |
 |---|---|
-| REC | another song in the same style |
+| REC (press) | another song in the same style |
+| REC (hold 2 seconds) | clears the selected track, which becomes yours. EDIT + OCT- brings it back |
 | RANDOM | the song number. The same number always gives the same song |
 | KEY | changes the key |
-| VARY | how much the song changes by itself while it plays |
+| VARY | how much the song changes by itself on each pass: NOTHING, LITTLE, MID, LOTS or ALL. Last comes **FOLLOW**: bass, chords and lead follow your keys. A locked track does not follow |
 | TEMPO | 40 to 240 |
 | Keys | your note plays at once and joins the selected track, at the nearest beat, in blue |
 | ALGORITHM, PRESETS | pick a track, change its sound |
 | SEL | locks the track, so it no longer changes |
 | OCT-, OCT+ | move the track music by an octave |
 | Hold EDIT + OCT- | removes your notes. Again: brings back what was there |
-| HOME | back to the main screen. The song stays on the tracks and keeps playing |
+| HOME | back to the main screen. The song stays on the tracks and keeps playing. Come back and it is the same song |
 
 ## Save and load
 
@@ -298,13 +299,13 @@ There are 190 sounds and 39 drum kits.
 ## What has been proven and what has not
 
 - Installing over the cable, the backup, and earlier RainFM versions were used on a real FM-1. **The English file was tested only on the computer**, with the same code: every screen, page, value and help page, random button presses, and a comparison of the sound with the Portuguese file, sample by sample.
-- Not yet proven on the device: RainFM 1.0 opening what 0.5 saved (it does on the computer), rescue with OCT-, putting a backup back, returning to Sloop from RainFM 1.0, and pulling the cable out for real during an installation.
+- Not yet proven on the device: RainFM 1.1 opening what 0.5 saved (it does on the computer), rescue with OCT-, putting a backup back, returning to Sloop from RainFM 1.1, and pulling the cable out for real during an installation.
 
 So make the backup and test the way out before you install.
 
 # SMK-37 PRO
 
-RainFM 1.0 for the M-VAVE SMK-37 PRO is a separate file. It shares the sounds, the song maker and the pages of the FM-1 version, and adds the pads, the extra knobs, the faders and the wheels.
+RainFM 1.1 for the M-VAVE SMK-37 PRO is a separate file. It shares the sounds, the song maker and the pages of the FM-1 version, and adds the pads, the extra knobs, the faders and the wheels.
 
 > The FM-1 file and the SMK-37 PRO file are not interchangeable. Always use the programs named `smk37_` below: they refuse a file or a device of the wrong model before sending anything.
 
@@ -316,14 +317,14 @@ Stop the song, connect only the SMK-37 PRO, and close every other program that u
 cd firmware
 python3 tools/smk37_instala.py --info
 python3 tools/smk37_copia.py guardar
-python3 tools/smk37_instala.py ../release/rainfm-1.0-smk37-en.fwsc
+python3 tools/smk37_instala.py ../release/rainfm-1.1-smk37-en.fwsc
 ```
 
 1. `--info` only asks for the name. The answer has to start with `SMK-37 Pro`.
 2. `guardar` makes the backup. It works with RainFM, SLOOP PRO and Snoop37.
 3. The last line installs, after you type `y`. Do not unplug it or turn it off while it is `writing`.
 
-The Portuguese file is `../release/rainfm-1.0-smk37-pt.fwsc`. You can change from one to the other.
+The Portuguese file is `../release/rainfm-1.1-smk37-pt.fwsc`. You can change from one to the other.
 
 **To go back to SLOOP PRO:** make another backup and install its file with the program its author recommends.
 
@@ -340,7 +341,7 @@ The name printed on the keyboard is the one that counts.
 | SCALE (SEL) | key and scale | a key or pad sets the song key |
 | CHORD | the next chord: triad, 7th, 9th, sus4, 5th, off | chords only while it is down |
 | ARP | the arpeggio page | the key or the pad repeats in time |
-| NOTE REPEAT | the next speed: 1/4, 1/8, 1/16, 1/32, off | the same as holding ARP |
+| NOTE REPEAT | on; again, off | keys and pads repeat while it is down. K1: the speed |
 | GLOBE (GLO) | the mixer, then its other pages, then the menu | mute, solo, fill and tap tempo on the keys and pads |
 | BT (SAVE) | save and load. RainFM has no Bluetooth | parts A to D |
 | FX | the effects | an effect on each key and pad. + PATCH: the screen stays locked |
@@ -403,10 +404,16 @@ This is the fourth HOME: from the main screen, press PATCH three times. Here you
 
 | Setting | Options |
 |---|---|
-| LIGHT | TEMPO (the beat), TRACKS or STILL |
+| LIGHT (K1) | TEMPO (the beat), TRACKS or STILL |
 | LEVEL | how bright the pads are |
-| TOUCH | how firmly you have to hit them |
+| VELOCITY | OFF: every hit has the same volume. LIGHT, NORMAL or FIRM: how hard you have to hit |
 | FACTORY | THIS, 16 PADS or everything. Press OCT+ to confirm |
+
+**Bank 2:** on this screen, press KNOB BANK or FADER BANK. The title says BANK 2, and K1 changes what the control does.
+
+**FX + left wheel:** hold FX and push the wheel up for LOOP 8 or down for BRAKE. It stops when the wheel comes back. To change them, move the wheel on this screen and turn K2 or K3.
+
+**Clear effects:** hold PARA and press FX. For every effect of the track, hold both for 1 second. PARA + OCT- brings them back.
 
 **Recording:** with REC on, DRUM, NOTE and TRACK pads are recorded. SET SOUND and FUNCTION pads are not.
 

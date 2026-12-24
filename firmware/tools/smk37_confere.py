@@ -37,7 +37,7 @@ def pede(ap, resto, casa, n=1):
         a = ap.espera(SMK, casa, 1.5)
         if a is not None:
             return a
-    raise C.Erro("cabo", "o aparelho não respondeu à conferência. É o RainFM 1.0 do SMK-37 que está nele?")
+    raise C.Erro("cabo", "o aparelho não respondeu à conferência. É o RainFM 1.1 do SMK-37 que está nele?")
 
 
 def saude(ap):

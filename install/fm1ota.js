@@ -13,11 +13,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const IS_OTA = (id) => /^ota-/i.test(id.model);
 // the update loader of SLOOP / Felucca packages ("ota-FM-1_9XX"). A device left in the update mode of another
 // firmware (the stock updater's loader) is never written: its loader may lay the image out differently.
-export const OUR_LOADER = (id) => /^ota-FM-1_9\d\d$/i.test(id.text);
+export const OUR_LOADER = (id, model = "FM-1") => id.model.toLowerCase() === "ota-" + model.toLowerCase() && id.version >= 900 && id.version <= 999;
 // the MIDI ports the installer may probe (never other gear): the FM-1 under SLOOP / Felucca ("Felucca"), under
 // CLIPPER ("Clipper", its sister firmware), under a firmware named after itself ("SLOOP"), the update loaders, and
 // the names Windows / macOS give the stock firmware
-export const FM1_PORT = /fm-1|felucca|sloop|clipper|ota|composite|sinco|usb-midi/i;
+// (RainFM: and the SMK-37 PRO's, so that each button can recognise, and refuse, the other device)
+export const FM1_PORT = /fm-1|smk|elite|mke-p37|starry|felucca|sloop|snoop|clipper|ota|composite|sinco|usb-midi/i;
 
 // errors carry a code the pages translate: notfound, model, stopped, noloader, lost, noreturn,
 // mismatch (detail: the identity the device reports), badreq, foreign (detail: the loader's identity)
@@ -66,7 +67,7 @@ function parseRequest(pkt) {
 function parseIdentity(pkt) {
   const d = unpack7(pkt.slice(1, -1));
   if (d.length !== 34 || d[0] !== 0 || d[1] !== 0x59 || d[2] !== 0x11) return null;
-  const txt = String.fromCharCode(...d.slice(6, 33)).replace(/\0+$/, "");
+  const txt = String.fromCharCode(...d.slice(6, 33)).split("\0")[0];   // (the SMK-37's stock firmware leaves garbage after the zero)
   const m = /^([^_]+)_(\d+)$/.exec(txt);
   return m ? { text: txt, model: m[1], version: parseInt(m[2], 10) } : null;
 }
@@ -209,32 +210,41 @@ export class Updater {
         return { served, finished: false, lost: true };
       }
       served++;
-      if (onProgress) onProgress(served, r.addr);
+      if (onProgress) onProgress(served, (r.addr + r.len) / image.length);
     }
   }
 
-  // full install: running firmware -> loader -> new firmware
-  async install(image, product, onStep) {
-    const step = onStep || (() => {});
-    const dev = await this.find((id) => !IS_OTA(id));
-    if (!dev) throw fail("notfound", "FM-1 not found (USB cable, and no other app using it?)", this.seen());
-    const [model] = product.split("_");
-    if (dev.id.model !== model) { dev.link.close(); throw fail("model", `the device is ${dev.id.text}, the package is for ${product}`); }
-    step("start", dev.id.text);
-    dev.link.send(UPGRADE);
-    await sleep(2000);
-    const s1 = await this.serve(dev.link, image, 0xE0000000, 8000, (n) => step("verify", n));
-    dev.link.close();
-    if (!s1.finished) throw fail(s1.lost ? "lost" : "stopped", `the device ${s1.lost ? "was disconnected" : "stopped"} after ${s1.served} requests: nothing was written`);
-    step("loader");
-    await sleep(3000);
-    const ota = await this.waitFor(IS_OTA, 60000, true);
-    if (!ota) throw fail("noloader", "the update loader did not appear. Replug the USB cable and press Install again: the device stays in update mode until it is finished.", this.seen());
+  // RainFM: one button, one model. Our own loader of that model: carry on with the write. The running device of
+  // that model: the full install. Anything else is refused before a single byte of the package is sent.
+  async run(image, product, onStep) {
+    const step = onStep || (() => {}), model = product.split("_")[0];
+    const ours = (id) => OUR_LOADER(id, model), runs = (id) => !IS_OTA(id) && id.model === model;
+    let ota = await this.find(ours, true);
+    if (!ota) {
+      const dev = await this.find(runs);
+      if (!dev) {
+        const other = await this.find();
+        if (!other) throw fail("notfound", "device not found (USB cable, and no other app using it?)", this.seen());
+        other.link.close();
+        if (IS_OTA(other.id)) throw fail("foreign", `the device is in the update mode of another firmware (${other.id.text})`, other.id.text);
+        throw fail("model", `the device is ${other.id.text}, the package is for ${product}`);
+      }
+      step("start", dev.id.text);
+      dev.link.send(UPGRADE);
+      await sleep(2000);
+      const s1 = await this.serve(dev.link, image, 0xE0000000, 8000, (n) => step("verify", n));
+      dev.link.close();
+      if (!s1.finished) throw fail(s1.lost ? "lost" : "stopped", `the device ${s1.lost ? "was disconnected" : "stopped"} after ${s1.served} requests: nothing was written`);
+      step("loader");
+      await sleep(3000);
+      ota = await this.waitFor(ours, 60000, true);
+      if (!ota) throw fail("noloader", "the update loader did not appear. Replug the USB cable and press Install again: the device stays in update mode until it is finished.", this.seen());
+    }
     const s2 = await this.write(ota, image, step);
     if (!s2.finished) throw fail(s2.lost ? "lost" : "stopped", `the loader ${s2.lost ? "was disconnected" : "stopped"} after ${s2.served} requests. Replug and press Install again to resume.`);
     step("reboot");
     await sleep(3000);
-    const back = await this.waitFor((id) => !IS_OTA(id), 60000);
+    const back = await this.waitFor(runs, 60000);
     if (!back) throw fail("noreturn", "the device did not come back: power-cycle it");
     back.link.close();
     if (back.id.text !== product) throw fail("mismatch", `installed, but the device reports ${back.id.text}`, back.id.text);
@@ -246,33 +256,8 @@ export class Updater {
   async write(ota, image, step) {
     ota.link.send(UPGRADE);
     await sleep(2000);
-    const s2 = await this.serve(ota.link, image, 0xF0000000, 180000, (n) => step("write", n));
+    const s2 = await this.serve(ota.link, image, 0xF0000000, 180000, (n, f) => step("write", n, f));
     ota.link.close();
     return s2;
-  }
-
-  // resume: the device is already in update mode (loader) -> true when the write finished. Only SLOOP's
-  // own loader is resumed, except for the return to the official firmware (opts.product: the official
-  // package, its identity checked once the FM-1 is back, after Felucca 1.0): that one is the official
-  // loader's own image, as M-UPGRADE would write it
-  async resume(image, onStep, opts = {}) {
-    const ota = await this.find(IS_OTA, true);
-    if (!ota) return false;
-    if (!OUR_LOADER(ota.id) && !opts.product) {
-      ota.link.close();
-      throw fail("foreign", `the FM-1 is in the update mode of another firmware (${ota.id.text}): finish that update with its own updater`, ota.id.text);
-    }
-    const step = onStep || (() => {});
-    if (!(await this.write(ota, image, step)).finished) return false;
-    if (opts.product) {
-      step("reboot");
-      await sleep(3000);
-      const back = await this.waitFor((id) => !IS_OTA(id), 60000);
-      if (!back) throw fail("noreturn", "the FM-1 did not come back after the write: power-cycle it");
-      back.link.close();
-      if (back.id.text !== opts.product) throw fail("mismatch", `written, but the FM-1 reports ${back.id.text}`, back.id.text);
-      step("done", back.id.text);
-    }
-    return true;
   }
 }

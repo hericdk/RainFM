@@ -37,9 +37,9 @@ if (fs.existsSync(V14)) { const L = ['2000ms', 'select+4', 'play', '500ms', 'pla
 
 // ---- 5. a miniatura da AJUDA também anda, e os textos dela são os mesmos
 { const S = fs.readFileSync(AQUI + '/../firmware/src/tela_ajuda.c', 'utf8'), i0 = S.indexOf('AJ_PAG[] = {'), P = [...S.slice(i0, S.indexOf('};', i0)).matchAll(/AJ\(\w+, \w+, ([^)]+)\)/g)].map(m => m[1]), k0 = P.indexOf('AJ_CRIA');
-  const aj = w => { const r = new Roda(w); r.ms(600); for (const x of ['som:1:0', 'home_', '900ms', '-home', 'k1+1', '300ms']) r.faz(x); return r; }, a = aj(W), b = fs.existsSync(V14) ? aj(V14) : null; let dif = 0, o = null;
-  for (let i = 0; i < P.length; i++) { if (b) { const s = a.m.tela(), t = b.m.tela(); for (let k = 0; k < 57600; k++) if (s[k] !== t[k] && !(k % 240 < 128 && k >= 32 * 240 && k < 156 * 240)) { dif++; break; } }
+  const aj = w => { const r = new Roda(w); r.ms(600); for (const x of ['som:1:0', 'home_', '900ms', '-home', 'k1+1', '300ms']) r.faz(x); return r; }, a = aj(W), b = fs.existsSync(V14) ? aj(V14) : null; let o = null; const novas = [], velhas = new Set(), chave = r => { const t = r.m.tela().slice(); for (let k = 0; k < 57600; k++) if (k >= 228 * 240 || (k % 240 < 128 && k >= 32 * 240 && k < 156 * 240)) t[k] = 0; return Buffer.from(t.buffer, t.byteOffset, t.byteLength).toString('latin1'); };
+  for (let i = 0; i < P.length; i++) { if (b) { novas.push(chave(a)); velhas.add(chave(b)); }
     if (i === k0) { o = olha(a, 1500, 46, 98, 128); if (b) b.ms(1500); } a.faz('select+1'); if (b) b.faz('select+1'); }
   diz(o && o.mud > o.q * .5, `na AJUDA, a miniatura do criador também anda (${o.mud} de ${o.q} quadros)`);
-  if (b) diz(!dif, `e os textos dela, agora com o dicionário, são ponto a ponto os da etapa 14 nas ${P.length} páginas`); }
+  if (b) { const m = novas.map((x, i) => velhas.has(x) ? 0 : i + 1).filter(x => x); diz(m + '' === '39,41,42,73', `e os textos dela, com o dicionário, são ponto a ponto os da etapa 14 nas ${P.length} páginas, menos as da 1.0 (${m})`); } }
 console.log(ruim ? `${ruim} FALHAS` : 'tudo certo'); process.exit(ruim ? 1 : 0);

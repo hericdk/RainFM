@@ -17,10 +17,12 @@ WASM_EXPORT("t_comeca") int t_comeca(uint32_t e, uint32_t s) { return cri_comeca
 WASM_EXPORT("t_quadro") void t_quadro(void) { cri_quadro(); }
 WASM_EXPORT("t_anda") void t_anda(uint32_t n) { while (n--) events_block(CTL); emu_samples += 0; }   /* o relógio e as notas, sem fazer o som (rápido) */
 WASM_EXPORT("t_passo") int t_passo(void) { return song.playing && !transport_req ? (int)(clk_beat * 4u + clk_pos / (BEAT_U / 4u)) : -1; }
-#if CRI_SEGUE
-WASM_EXPORT("t_nota") void t_nota(uint32_t n, uint32_t on) { cri_nota(n, on); }
+WASM_EXPORT("t_nota") void t_nota(uint32_t n, uint32_t on) { static uint32_t s; if (on) cri_recebe(n, s++); else s -= s > 0u; }   /* só a harmonia (a nota mesma: t_aperta) */
 WASM_EXPORT("t_esquece") void t_esquece(void) { cri_esquece(); }
-#endif
+WASM_EXPORT("t_varia") void t_varia(uint32_t v) { cri_varia_gira((int32_t)v - cri_varia); }
+WASM_EXPORT("t_retoma") int t_retoma(void) { return cri_retoma(); }
+WASM_EXPORT("t_sua") uint32_t t_sua(void) { return cri_estado.sua; }
+WASM_EXPORT("t_minhas") uint32_t t_minhas(void) { return cri_mn; }
 WASM_EXPORT("t_trava") void t_trava(uint32_t t) { cri_trava(t); }
 WASM_EXPORT("t_troca") void t_troca(uint32_t t, int32_t d) { cri_troca(t, d); }
 WASM_EXPORT("t_para") void t_para(void) { cri_para(); }
@@ -30,13 +32,12 @@ WASM_EXPORT("t_parar") void t_parar(void) { transport_req = 2; }
 WASM_EXPORT("t_passos") uint32_t t_passos(uint32_t t) { return (uint32_t)(uintptr_t)trk[t & 3u].step; }
 WASM_EXPORT("t_micro") uint32_t t_micro(uint32_t t) { return (uint32_t)(uintptr_t)trk[t & 3u].micro; }
 WASM_EXPORT("t_estado") uint32_t t_estado(void) { return (uint32_t)(uintptr_t)&cri_estado; }
-WASM_EXPORT("t_espera") uint32_t t_espera(void) { return (uint32_t)(uintptr_t)cri_estado.espera; }
 WASM_EXPORT("t_le") int32_t t_le(uint32_t q, uint32_t t)
 {
     const track_t *f = &trk[t & 3u];
     return q == 0u ? f->eng_req : q == 1u ? f->preset : q == 2u ? cri_estado.trava : q == 3u ? cri_estado.tom : q == 4u ? cri_estado.escala :
-           q == 5u ? cri.volta : q == 6u ? cri_estado.nespera : q == 7u ? cri_estado.raiz : q == 8u ? (int32_t)sizeof cri : q == 9u ? (int32_t)sizeof cri_antes :
-           q == 10u ? cri_estado.desfaz : q == 11u ? cri.casas[cri.pos / cri_casa()].masc : q == 12u ? cri.escrita : q == 13u ? f->p[P_SLEN] : q == 14u ? cri_estado.n : (int32_t)sizeof cri_estado;
+           q == 5u ? cri.volta : q == 6u ? cri.nusr[t & 7u] : q == 7u ? cri_estado.raiz : q == 8u ? (int32_t)sizeof cri : q == 9u ? (int32_t)sizeof cri_antes :
+           q == 10u ? cri_estado.desfaz : q == 11u ? cri.casas[cri.pos / cri_casa()].masc : q == 12u ? cri.escrita : q == 13u ? f->p[P_SLEN] : q == 14u ? cri_estado.n : q == 16u ? cri.casas[t].masc | cri.casas[t].pcs : q == 17u ? (int32_t)cri_casa() : (int32_t)sizeof cri_estado;
 }
 WASM_EXPORT("t_zera") void t_zera(void) { cri_para(); transport_req = 2; events_block(CTL); cri_estado.trava = cri_estado.desfaz = 0; project_new(); events_block(CTL); }
 WASM_EXPORT("t_passo_muda") void t_passo_muda(uint32_t t, uint32_t i, uint32_t n) { step_add(&trk[t & 3u], i, n, 100, 0, 0); }   /* como uma edição da pessoa */
@@ -69,19 +70,15 @@ int main(int argc, char **argv)
         else if ((x & 63u) == 7u)
             cri_outra(x >> 8 & 3u);
         else if ((x & 63u) == 8u)
-#if CRI_SEGUE
-            cri_esquece();
-#else
-            cri_tira(x >> 8 & 3u);
-#endif
+            x & 1024u ? cri_esquece() : (void)cri_tira(x >> 8 & 3u);
         else if ((x & 255u) == 9u)
-            cri_para(), v[1]++;
+            cri_para(), v[1]++, x & 1024u ? (void)cri_retoma() : (void)0;
         else if ((x & 255u) == 10u)
             cri_desfaz(), v[2]++;
         else if ((x & 63u) == 11u)
             transport_req = 1u + (x >> 8 & 1u);
         else if ((x & 63u) == 12u)
-            cri_varia = (uint8_t)((x >> 8) % 11u);
+            cri_varia_gira((int32_t)((x >> 8) % VA_N) - cri_varia);
         else if ((x & 63u) == 13u)
             t_passo_muda((x >> 8) % 3u, x >> 12 & 63u, 30u + (x >> 20 & 63u));
         else if ((x & 63u) == 14u)
@@ -89,11 +86,7 @@ int main(int argc, char **argv)
         else if ((x & 63u) == 15u)
             TDRUM->p[P_E0] = (int16_t)((x >> 8) % DRUM_KITS);
         else if ((x & 63u) < 22u)
-#if CRI_SEGUE
-            cri_nota(36u + (x >> 8 & 63u), x >> 14 & 1u);
-#else
             song.sel = (uint8_t)(x >> 16 & 3u), (x >> 14 & 1u ? key_down : key_up)((x >> 8 & 31u) % 27u);
-#endif
         else if ((x & 63u) == 22u)
             emu_enc(x >> 8 & 7u, x & 4096u ? 1 : -1);
         else if ((x & 63u) < 25u)

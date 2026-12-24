@@ -637,6 +637,9 @@ POR_NOTA static void proj_apply(const project_t *p, int all)
     memset(fx_meu, 0, sizeof fx_meu);
 #endif
     undo.valid = undo.undone = undo_i = undo_n = 0;      /* (o desfazer é da música que saiu: nunca põe notas dela nesta) */
+#ifdef FELUCCA_CRIADOR
+    cri_estado.pronta = 0;                               /* (nem o criador segue a que saiu) */
+#endif
     for (i = 0; i < PROJ_NG; i++)
         if (all ? i != G_SLOT && i != G_LOAD && i != G_SAVE && i != G_SYNC && i != G_MIDI && i != G_ROUTE && i != G_DRCH &&
                       i != G_INFO

@@ -3,7 +3,8 @@
  * 0..15 o TOM de cada som da bateria, 16..31 a DURAÇÃO, 32 a roda de afinar (1/4096 de semitom), 33 a de modular, 34 o estilo do criador;
  * 40 o escolhido na HOME CONTROLES, 41 o banco de pads, 42 e 43 os bancos dos knobs e faders, 44 a HOME CONTROLES na tela, 45 falta guardar,
  * 46 o som de pad no lugar da mão direita, 47 os pads acesos, 48 o efeito de toque, 49 os lançamentos, 50 o que FÁBRICA fará,
- * 51 toques de pad gravados, 52 vozes do som de pad, 53 qual HOME, 54 a página, 55 a família dela, 56 a trava de camada */
+ * 51 toques de pad gravados, 52 vozes do som de pad, 53 qual HOME, 54 a página, 55 a família dela, 56 a trava de camada, 57 a página da AJUDA, 58 a AJUDA aberta,
+ * 59 o tempo do recado, 60 de quem ele é (1 e 2 as rodas, 3 FX + PITCH), 61 e 62 a barra dele */
 WASM_EXPORT("smk_le") int32_t smk_e_le(uint32_t i)
 {
     uint32_t k, n = 0;
@@ -34,9 +35,15 @@ WASM_EXPORT("smk_le") int32_t smk_e_le(uint32_t i)
     case 54: return ui.page;
     case 55: return ui.home ? -1 : cur_page()->fam;
     case 56: return ly_lock;
+    case 57: return aj.p;
+    case 58: return aj_shown();
+    case 59: return ui.msg_t;
+    case 60: return smk_aviso;
+    case 61: case 62: return smk_barra[i - 61u];
     default: return i < 16u ? drum_tune[i] : i < 32u ? drum_dec[i - 16u] : 0;
     }
 }
+WASM_EXPORT("smk_abre_ajuda") void smk_e_abre_ajuda(void) { aj_abre(); }
 WASM_EXPORT("smk_ctl_ptr") uint32_t smk_e_ctl(void) { return (uint32_t)(uintptr_t)&smk_ctl; }
 WASM_EXPORT("smk_ctl_tam") uint32_t smk_e_ctl_tam(void) { return sizeof smk_ctl; }
 WASM_EXPORT("smk_ctl_grava") void smk_e_ctl_grava(void) { smk_ctl_guarda(); }

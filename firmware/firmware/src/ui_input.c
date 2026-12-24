@@ -553,6 +553,9 @@ UI_SMALL static void project_new(void)
         }
         fm1_irq_on();
     }
+#ifdef FELUCCA_CRIADOR
+    cri_estado.pronta = 0;                              /* (o criador não segue a música que saiu) */
+#endif
     toc_zera();
     TDRUM->p[P_E0] = DRUM_DEFAULT_KIT;
     memset(drum_tune, 0, sizeof drum_tune);             /* (2.7) every drum sound as the kit has it */
@@ -892,6 +895,7 @@ UI_SMALL static uint32_t btn_hold(uint32_t *t0, uint32_t label, uint32_t now, in
 /* a layer button tapped (pressed and let go, nothing touched): its pages, as before the layers */
 static int tc_toque(uint32_t camada);
 static int tc_desfaz(void);
+static void cri_limpou(uint32_t t);
 UI_SMALL static void layer_tap(uint32_t layer)
 {
 #if BOARD_SMK37
@@ -1176,14 +1180,20 @@ UI_SMALL __attribute__((noinline)) static void rec_knobs(void)
 /* REC: acts on the press (no lag). Held 0.7 s the press is undone and a ring fills: held on to the
  * end, the selected track is cleared (EDIT + OCT- brings it back); let go before, nothing happens.
  * (SAVE is the SONG layer: ui_layers.c; tapped, layer_tap) */
-UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
+UI_SMALL static uint32_t holds_input(uint32_t pressed, uint32_t now_ms)      /* 1: no criador, REC foi um toque curto (vale ao soltar) */
 {
     static uint8_t prev_rec, prev_wait, eaten, rec_on, save_on;   /* *_on: pressed, *_t0 its time */
     static uint32_t rec_t0, save_t0;
     uint32_t rb = 1u << panel.btn[B_REC], sb = 1u << panel.btn[B_SAVE];
     uint32_t rec_down = (fm1_in.buttons & rb) != 0u, save_down = (fm1_in.buttons & sb) != 0u;
-    if (on_song_page() || criador_aberto())               /* (no criador: REC é outra música) */
+    static uint32_t visto;                                /* a volta anterior passou por aqui */
+    static uint8_t no_cri;                                /* o REC de agora foi apertado no criador: ele não grava */
+    uint32_t cri = (uint32_t)criador_aberto(), toque = 0;
+    if (on_song_page())
         rec_down = 0, pressed &= ~rb;                     /* (the song page: REC stores a section) */
+    if (rec_on && (no_cri != cri || (cri && (pressed & ~rb || now_ms - visto > 250u))))   /* outra tela, o menu ou outro botão junto: nem limpa nem sorteia */
+        rec_on = ui.hold_kind = 0, ui.force = 1;
+    visto = now_ms;
     /* REC */
     if (pressed & rb) {
         eaten = (uint8_t)ft_owns_press();                 /* (the press closed a free take: seq.c) */
@@ -1191,7 +1201,9 @@ UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
         prev_wait = rec_wait;
         rec_t0 = now_ms;
         rec_on = 1;
-        rec_toggle();
+        no_cri = (uint8_t)cri;
+        if (!cri)
+            rec_toggle();
     }
     if (rec_down && rec_on && !eaten && !ui.hold_kind && now_ms - rec_t0 >= 700u) {
         song.rec = prev_rec;                              /* a hold: the press is undone */
@@ -1213,11 +1225,14 @@ UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
         fm1_irq_on();
         b[0] = (char)('1' + ui.hold_trk);
         ui_say("FAIXA ", b);
+        if (cri)
+            cri_limpou(ui.hold_trk);
         ui.hold_kind = 0;
         rec_on = 0;                                       /* (until REC is up: nothing more) */
         ui.force = 1;
     }
     if (!rec_down) {
+        toque = cri && rec_on && !ui.hold_kind;
         if (ui.hold_kind == 1u) {
             ui.hold_kind = 0;                             /* let go before the end: nothing */
             ui.force = 1;
@@ -1225,6 +1240,7 @@ UI_SMALL static void holds_input(uint32_t pressed, uint32_t now_ms)
         rec_on = 0;
     }
     (void)sb, (void)save_down, (void)save_on, (void)save_t0;   /* (SAVE is a layer now: ui_layers.c) */
+    return toque;
 }
 
 /* (2.7) REMOTE: the buttons held over MIDI (seq.c remote_cc) as the panel's (fm1_input.h fm1_remote_btn, read as closed);
@@ -1426,8 +1442,9 @@ UI_SMALL static void ui_input(void)
     }
     pressed &= ~(ly_bit[LY_FX] | ly_bit[LY_ERASE] | ly_bit[LY_ROLL] | ly_bit[LY_STEP] | ly_bit[LY_SCALE] | ly_bit[LY_MIX] |
                  ly_bit[LY_SONG]);
-    holds_input(pressed, fm1_ms);
-    pressed &= ~((on_song_page() || criador_aberto() ? 0u : 1u << panel.btn[B_REC]) | (1u << panel.btn[B_SAVE]));
+    k = holds_input(pressed, fm1_ms);
+    pressed &= ~((on_song_page() ? 0u : 1u << panel.btn[B_REC]) | (1u << panel.btn[B_SAVE]));
+    pressed |= k << panel.btn[B_REC];
     if (layered || ui.hold_kind) {                      /* a layer / a hold: the rest waits */
         if (!punch.hold && (s = panel_enc(EN_SELECT)) != 0) {   /* (the tempo always; not on the PUNCH page, FX held
                                                          * or locked: SELECT is its fade only, 2.8.1. Not read again

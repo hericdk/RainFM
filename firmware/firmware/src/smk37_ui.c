@@ -12,6 +12,7 @@ static int32_t accel(uint32_t role, int32_t s, int32_t range);
 static void open_family(uint32_t fam);
 static uint8_t smk_banco_k, smk_banco_f;             /* KNOB BANK, FADER BANK */
 static int32_t smk_vibra;                            /* o vibrato posto por um knob ou fader (a roda soma) */
+static int16_t smk_roda_x[2];                        /* onde as rodas estão: -8192..8192 e 0..127 */
 #include "smk37_controles.c"
 
 /* ---- luzes. Na UI, nl tem um bit por luz de botão (0..18) --- */
@@ -61,11 +62,11 @@ UI_SMALL static void smk_leds(const uint8_t *nl, uint32_t keys, uint32_t guia)
         fm1_led[c] = (nl[c >> 3] >> (c & 7u)) & 1u;
     fm1_led[SMK_B_KNOBS] = smk_banco_k;
     fm1_led[SMK_B_SLIDERS] = smk_banco_f;
-    fm1_led[SMK_L_REPETE] = ui.layer == LY_ROLL || toc[TOC_REPETE] != 0;
+    fm1_led[SMK_L_REPETE] = layer_now() == LY_ROLL || toc[TOC_REPETE] != 0;
     fm1_led[SMK_L_ACORDE] = toc[TOC_ACORDE] != 0;
     if (ct_shown() && ct.sel == CT_GERAL)
         fm1_led[panel.btn[B_EDIT]] = 1;
-    smk_pad_firme = smk_ctl.toque;
+    smk_pad_firme = smk_ctl.igual ? 1u : smk_ctl.toque;
     smk_pad_escolhe = ly_bit[LY_ERASE];
     smk_pad_camadas = ly_bit[LY_FX] | ly_bit[LY_STEP] | ly_bit[LY_SCALE] | ly_bit[LY_MIX] | ly_bit[LY_SONG];
     smk_pad_grade = (uint8_t)(kb_grid || (ly_lock != LY_PLAY && ly_lock != LY_ERASE && ly_lock != LY_ROLL));
@@ -190,6 +191,7 @@ UI_SMALL static void smk_pedidos(void)
 /* ---- no começo de ui_input: os botões que o FM-1 não tem e K5 a K8. smk_usado soma-se às bordas das teclas em layers_input:
  * a camada segura foi usada, então soltar o botão não é um toque --- */
 static uint32_t smk_usado, smk_tocados;
+static uint8_t smk_roda_usa;                         /* a roda da esquerda está com um efeito ligado (smk_rodas) */
 static uint8_t smk_seguiu, smk_banco_b;             /* KNOB / FADER BANK seguros: já trocaram o banco dos pads; quais estão apertados */
 static int16_t smk_extra[4];                         /* os cliques de K5 a K8 desta volta (a HOME CONTROLES os lê) */
 UI_SMALL static int smk_so_navega(void)              /* aqui K5, K6 e K7 são sempre SELECT, PRESETS e ALGORITHM */
@@ -239,15 +241,15 @@ UI_SMALL static void smk_acorde(uint32_t p)          /* CHORD: um toque troca o 
         est = 0;
     }
 }
-static uint8_t smk_rep;                              /* quem segura a camada de ARP: 1 NOTE REPEAT */
+static uint8_t smk_rep;                              /* quem segura a camada de ARP: 1 NOTE REPEAT, 2 ele como LFO, 3 ele, que acabou de desligar */
+static uint32_t smk_rep_t;
 UI_SMALL static int smk_toque_camada(uint32_t layer) /* layer_tap: 1 se o toque é daqui */
 {
-    static const char *const N[5] = {"REPETE: NÃO", "REPETE: 1/4", "REPETE: 1/8", "REPETE: 1/16", "REPETE: 1/32"};
-    if (layer == LY_ROLL && smk_rep == 2u)           /* (NOTE REPEAT foi LFO) */
-        return 1;
-    if (layer == LY_ROLL && smk_rep) {               /* NOTE REPEAT: a repetição que fica ligada */
-        toc[TOC_REPETE] = (int16_t)((toc[TOC_REPETE] + 1) % 5);
-        ui_message(N[toc[TOC_REPETE] % 5]);
+    if (layer == LY_ROLL && smk_rep) {               /* NOTE REPEAT: um toque curto liga, na velocidade de K1; segurar não deixa nada ligado */
+        if (smk_rep == 1u && fm1_ms - smk_rep_t < SHOW_MS) {
+            toc[TOC_REPETE] = (int16_t)(song.g[G_ROLL] < 2 ? song.g[G_ROLL] + 2 : 4);
+            ui_say("REPETE: ", N_ROLL[toc[TOC_REPETE] - 2]);
+        }
         return 1;
     }
     if (layer == LY_ERASE && ct_shown()) {           /* PARA na HOME CONTROLES: os ajustes dela */
@@ -275,7 +277,7 @@ UI_SMALL static void smk_entrada(uint32_t *pressed)
 {
     uint32_t p = *pressed, k, para = fm1_in.buttons & ly_bit[LY_ERASE];
     int32_t s, d;
-    smk_usado = 0;
+    smk_usado = smk_roda_usa ? 1u << 31 : 0u;                  /* (FX seguro e a roda usada: soltar FX não é um toque) */
     smk_tocados = smk_pads_pega(&smk_pad_tocado);
     if (p || smk_tocados)
         ui_input_ms = fm1_ms;
@@ -314,10 +316,11 @@ UI_SMALL static void smk_entrada(uint32_t *pressed)
         smk_seguiu = 0, smk_banco_b |= (uint8_t)(p & 3u);
     if (smk_banco_b && !(fm1_in.buttons & 3u)) {
         if (!smk_seguiu && !aj_shown()) {
+            uint32_t ve = ct_shown();                          /* (na HOME CONTROLES, o banco aparece no título e já se edita) */
             if (smk_banco_b & 1u)
-                smk_banco_k ^= 1u, ui_message(smk_banco_k ? "K5 A K8: BANCO 2" : "K5 A K8: BANCO 1");
+                smk_banco_k ^= 1u, ve ? ct_banco(CT_KNOB) : ui_message(smk_banco_k ? "K5 A K8: BANCO 2" : "K5 A K8: BANCO 1");
             if (smk_banco_b & 2u)
-                smk_banco_f ^= 1u, ui_message(smk_banco_f ? "FADERS: BANCO 2" : "FADERS: BANCO 1");
+                smk_banco_f ^= 1u, ve ? ct_banco(CT_FADER) : ui_message(smk_banco_f ? "FADERS: BANCO 2" : "FADERS: BANCO 1");
             ui.force = 1;
         }
         smk_banco_b = 0;
@@ -326,7 +329,7 @@ UI_SMALL static void smk_entrada(uint32_t *pressed)
     if (p & 1u << panel.btn[B_ARP])
         smk_rep = 0;
     if (p & 1u << SMK_L_REPETE)
-        smk_rep = 1;
+        smk_rep = 1, smk_rep_t = fm1_ms;
     if (aj_shown()) {                                          /* a AJUDA: cada um abre o capítulo dele */
         smk_aj = p >> SMK_L_ACORDE & 1u ? AJ_BTACORDE + 1u : p >> SMK_L_REPETE & 1u ? AJ_BTREPETE + 1u : p & 3u ? AJ_BANCOS + 1u : smk_tocados ? AJ_PADS + 1u : smk_aj;
         *pressed &= ~(1u << SMK_L_REPETE);
@@ -334,6 +337,8 @@ UI_SMALL static void smk_entrada(uint32_t *pressed)
     k = para || criador_aberto() || on_song_page();
     if (k && smk_rep == 1u && p & 1u << SMK_L_REPETE)
         smk_rep = 2;
+    if (smk_rep == 1u && p & 1u << SMK_L_REPETE && !aj_shown() && toc[TOC_REPETE])       /* ligada: apertar desliga já */
+        smk_rep = 3, toc[TOC_REPETE] = 0, ui_message("REPETE: NÃO");
     if (k && p & 1u << SMK_L_ACORDE)
         *pressed |= 1u << panel.btn[B_ENV];
     if (k && p & 1u << SMK_L_REPETE)
@@ -400,7 +405,8 @@ UI_SMALL static void smk_faders(void)
             continue;
         ui_input_ms = fm1_ms;
         if (aj_shown()) {
-            smk_aj = AJ_FADERS + 1u;
+            if (tl_abs(v - a) > 2)                             /* (a mão, não o ruído) */
+                smk_aj = AJ_FADERS + 1u;
             continue;
         }
         passo = d == SD_MASTER || !pd || pd->max - pd->min >= 127 ? 0 : 64 / (pd->max - pd->min);
@@ -422,25 +428,74 @@ UI_SMALL static void smk_faders(void)
 
 /* ---- rodas (smk37_rodas.h; voice.c soma perf_bend e perf_modw na faixa escolhida). De fábrica: afinação e vibrato. Com outra
  * função: a da esquerda soma ao valor e volta a ele no meio; a da direita leva o valor de onde está até o máximo --- */
+/* o recado de uma roda, igual ao de K5 a K8, com uma barra: a AFINAÇÃO sai do meio. novo 0: só o número muda, o tempo dele segue correndo */
+UI_SMALL __attribute__((noinline)) static void smk_roda_diz(uint32_t i, int novo)
+{
+    char b[14];
+    int32_t q;
+    uint8_t t = ui.msg_t;
+    if (!smk_roda_texto(i, b, &q))
+        return;
+    sd_recado(smk_ctl.roda[i], b);
+    if (!novo)
+        ui.msg_t = t;
+    smk_aviso = (uint8_t)(i + 1u);
+    smk_barra[0] = 0, smk_barra[1] = (uint8_t)(clamp(q, 0, 256) * 240 / 256);
+    if (smk_ctl.roda[i] == SD_ENTORTA)
+        q = q * 118 / 256, smk_barra[0] = (uint8_t)(119 + (q < 0 ? q : 0)), smk_barra[1] = (uint8_t)(tl_abs(q) + 2);
+}
 static void smk_rodas(void)
 {
     static smk_pw_t pw;
     static smk_mw_t mw;
-    static uint8_t ger;
+    static uint8_t ger, fx;                                    /* fx: a roda da esquerda é dos efeitos até voltar ao meio */
+    static int8_t lado;                                        /* 1 em cima, -1 embaixo: o efeito que ela ligou */
+    static int16_t era[2], visto[2], dito[2];                  /* visto: onde o recado abriu por último; dito: o que ele mostra */
     static struct { int16_t *v; int16_t base, pos; uint8_t d; } r[2];
     int32_t x[2], bend = 0, vib = 0;
     uint32_t i;
+    int nova;
     if (fm1_in.frames < 300u)
         return;
-    if (ger != wcal_gen) {
-        ger = wcal_gen;
+    nova = ger != (uint8_t)(wcal_gen + 1u);
+    if (nova) {
+        ger = (uint8_t)(wcal_gen + 1u);
         memset(&pw, 0, sizeof pw);
         memset(&mw, 0, sizeof mw);
     }
     x[0] = smk_pw_bend(&pw, &wcal, fm1_in.roda[0], fm1_ms, SMK_BEND_ST, SMK_BEND_ST);                  /* -8192..8192 (1/4096 de semitom) */
     x[1] = smk_mw_val(&mw, &wcal, fm1_in.roda[1]);                                                    /* 0..127 */
-    if (aj_shown() && (tl_abs(x[0]) > 1500 || x[1] > 24))
-        smk_aj = AJ_RODAS + 1u;
+    smk_roda_x[0] = (int16_t)x[0], smk_roda_x[1] = (int16_t)x[1];
+    for (i = 0; i < 2u; i++)                                   /* a AJUDA: só ao mexer. A da direita fica onde a deixaram, e não pode prender a página */
+        if (tl_abs(x[i] - era[i]) > (i ? 24 : 1500)) {
+            era[i] = (int16_t)x[i];
+            if (aj_shown())
+                smk_aj = AJ_RODAS + 1u;
+        }
+    {   /* FX seguro (ou preso) e a roda da esquerda saindo do meio: um efeito para cima, outro para baixo, até ela voltar ou FX soltar. Enquanto
+         * isso, e até o meio, ela não entorta a nota. Uma tecla ou um pad que já tenha um efeito manda: a roda não o troca nem o corta */
+        int on = layer_now() == LY_FX;
+        int32_t q = tl_abs(x[0]), l = !on || !fx || q < 1200 ? 0 : q > 2800 ? (x[0] > 0 ? 1 : -1) : lado;
+        if (!x[0])
+            fx = (uint8_t)on;
+        if (l != lado) {
+            fm1_irq_off();
+            if (lado && punch.keybit == SMK_KB_RODA)
+                punch.keybit = 0, punch_req = -1;
+            if (l && punch_req < 0)
+                punch.keybit = SMK_KB_RODA, punch_req = (int8_t)smk_roda_fx(l < 0);
+            fm1_irq_on();
+            lado = (int8_t)l;
+            if (l && punch.keybit == SMK_KB_RODA)              /* o nome do efeito, enquanto ele dura */
+                ui_message(RI_TOQUE[smk_roda_fx(l < 0)]), smk_aviso = 3, smk_barra[1] = 0;
+        }
+        if (smk_aviso == 3u) {
+            ui.msg_t = lado && punch.keybit == SMK_KB_RODA ? 40 : 0;
+            smk_aviso = ui.msg_t ? 3 : 0;
+        }
+        smk_roda_usa = l != 0;
+        x[0] = fx ? 0 : x[0];
+    }
     for (i = 0; i < 2u; i++) {
         uint32_t d = smk_ctl.roda[i];
         int32_t q = i ? x[1] * 256 / 127 : x[0] * 256 / (int32_t)(SMK_BEND_ST * 4096u), m;             /* -256..256 */
@@ -469,6 +524,16 @@ static void smk_rodas(void)
     }
     perf_bend = bend;
     perf_modw = clamp(vib + smk_vibra, 0, 127);
+    for (i = 0; i < 2u; i++) {                                 /* o recado: só a mão o abre. Parada fora do zero, ou tremendo, a roda não o segura */
+        int abre = tl_abs(x[i] - visto[i]) > (i ? 8 : 800);
+        if (abre || nova)
+            visto[i] = (int16_t)x[i];
+        if (nova || !(abre || (ui.msg_t && smk_aviso == i + 1u && x[i] != dito[i])) || (ui.msg_t && (!smk_aviso || smk_aviso == 3u)) || ct_shown() ||
+            smk_so_navega())
+            continue;                                          /* (o recado de outro acaba primeiro) */
+        dito[i] = (int16_t)x[i];
+        smk_roda_diz(i, abre);
+    }
 }
 
 /* ---- AJUSTE DOS CONTROLES (OCTAVE- + OCTAVE+ ao ligar, ou pelo menu): cada botão, cada knob, as rodas. 30 s sem nada:

@@ -3,9 +3,10 @@
  * Abre com o estilo pronto nas faixas, parado: PLAY toca. Se já há música da pessoa, não mexe nela: PLAY pergunta antes.
  * Em cima a vizinhança (NORDESTE, SAMBA...) e o nome do estilo e o número dele na lista; no meio a cena do estilo, no andamento da música (parada a música, ela para); embaixo as quatro faixas, com o nome
  * do som (a escolhida em azul, um cadeado nas travadas) e os quatro compassos da volta: em branco a música, em azul o que a pessoa tocou.
- * A tecla soa na hora e fica, em azul, só na faixa escolhida (criador.c cri_m). Travada ou parada a música: só soa.
- *   SELECT estilo · PLAY começa / para · REC outra música · ALGORITHM faixa · PRESETS som dela · SEL (toque) trava · teclas: notas
- *   KNOB 1 número da música · 2 tom · 3 quanto ela muda sozinha · 4 andamento · EDIT + OCT- tira as suas notas da faixa; de novo, volta o que havia antes */
+ * A tecla soa na hora e fica, em azul, só na faixa escolhida (criador.c cri_m). Travada ou parada a música: só soa. Fechada e aberta de novo, a
+ * música do criador é a mesma (cri_retoma). REC segurado limpa a faixa, como nas outras telas (ui_input.c holds_input), e ela fica da pessoa.
+ *   SELECT estilo · PLAY começa / para · REC (solto) outra música · ALGORITHM faixa · PRESETS som dela · SEL (toque) trava · teclas: notas
+ *   KNOB 1 número da música · 2 tom · 3 quanto ela muda sozinha, ou SEGUE as teclas · 4 andamento · EDIT + OCT- tira as suas notas da faixa; de novo, volta o que havia antes */
 #ifndef FELUCCA_CRIADOR                         /* sem o motor (felucca.c): a tela não existe, e HOME abre os desenhos que dançam */
 static int tc_shown(void) { return 0; }
 static void tc_abre(void) { vis_open(); }
@@ -13,6 +14,7 @@ static void tc_draw(void) {}
 static void tc_input(uint32_t pressed, uint32_t home, uint32_t notas) { (void)pressed, (void)home, (void)notas; }
 static int tc_toque(uint32_t camada) { (void)camada; return 0; }
 static int tc_desfaz(void) { return 0; }
+static void cri_limpou(uint32_t t) { (void)t; }
 static int32_t tc_oit(void) { return song.octave; }
 /* (0.5, etapa 9b) as peças da cena que telas_desenhos.c usa: sem ela, o céu fica vazio */
 UI_SMALL static void tb_nuvem(int32_t x0, int32_t y0, int32_t esc, uint32_t cena, int32_t menos, int az) { (void)x0, (void)y0, (void)esc, (void)cena, (void)menos, (void)az; }
@@ -30,7 +32,7 @@ UI_SMALL static void tb_sol(int32_t halo) { (void)halo; }
 #define TC_VE 1800u                             /* ms que a nota tocada fica na tela, no mínimo */
 #define TC_ESPERA 500u                          /* ms parado depois de girar estilo ou número, tocando: aí a música troca */
 static struct {
-    uint8_t on, pend, tem, so_pronta;                /* so_pronta: a música está nas faixas e ninguém deu PLAY ainda */
+    uint8_t on, pend, tem, so_pronta;                /* so_pronta: a música está nas faixas e ninguém deu PLAY ainda; 2: mas a de antes dela já tocou, e sair não desfaz */
     uint8_t estilo, nota, faixa, passo, vivo;   /* a última tecla: nota (ou tambor), faixa, onde a música estava; vivo: soou na hora */
     uint16_t num;
     uint32_t gira_t, pede_t, nota_t;
@@ -48,20 +50,32 @@ TC void tc_comeca(uint32_t quieto)
 {
     tc.pend = 0;
     tc.pede_t = 0;
-    cri_quieto = tc.so_pronta = (uint8_t)quieto;
+    tc.so_pronta = !quieto ? 0u : !cri_estado.ligado || (tc.so_pronta == 1u && cri_quieto) ? 1u : 2u;
+    cri_quieto = (uint8_t)quieto;
     if (!cri_comeca(tc.estilo, tc.num))
         ui_message("PARE A MÚSICA ANTES");
+}
+TC int tc_volta(void)                                                           /* segue da música do criador que está nas faixas, se está */
+{
+    if (!cri_retoma())
+        return 0;
+    tc.pend = tc.so_pronta = 0;
+    tc.estilo = cri_estado.estilo;
+    tc.num = (uint16_t)cri_estado.semente;
+    return 1;
 }
 TC void tc_abre(void)
 {
     vis_on = 0;
     tc.on = 1;
     tc.pede_t = tc.tem = 0;
+    ui.force = 1;
+    if (tc_volta())
+        return;
     tc.num = (uint16_t)tc_sorteia();
     cri_abre();
     if (!cri_estado.havia && !song.playing)
         tc_comeca(1);
-    ui.force = 1;
 }
 #if BOARD_SMK37
 static void ct_abre(void);
@@ -69,7 +83,7 @@ static void ct_abre(void);
 TC void tc_fecha(void)
 {
     tc.on = 0;
-    if (cri_estado.ligado && tc.so_pronta && cri_intacta())
+    if (cri_estado.ligado && tc.so_pronta == 1u && cri_intacta())
         cri_desfaz();                                                           /* (só olhou: tudo como estava) */
     else if (cri_estado.ligado)
         ui_message("FICOU NAS FAIXAS");
@@ -534,21 +548,11 @@ TC void tc_fino(const char *s, int32_t x, int32_t y, uint32_t c)             /* 
 }
 TC int tc_dela(uint32_t t, uint32_t i, uint32_t nota)                           /* esta nota do passo i está aí porque a pessoa tocou? */
 {
-#if CRI_SEGUE
-    uint32_t c = i / cri_casa() & 7u, j;
-    if (cri_estado.trava >> t & 1u)
-        return 0;
-    for (j = 0; j < cri.nusr[c]; j++)
-        if (CP(nota) == CP(cri_perto(cri.casas[c].masc, cri.usr[c][j])))
-            return 1;
-    return 0;
-#else
     uint32_t j;
     for (j = 0; j < cri_mn; j++)
         if (cri_m[j].lugar == (i | t << 6) && cri_m[j].nota + (t < NPART ? 12 * cri_estado.oit[t] : 0) == (int32_t)nota)
             return 1;
     return 0;
-#endif
 }
 /* some: 0 as faixas de sempre, 4096 elas ocupam o lugar da legenda; a que ganhou nota cresce */
 TC void tc_faixas(int32_t base)
@@ -571,7 +575,9 @@ TC void tc_faixas(int32_t base)
             tl_r(0, n, 76, 10, T_A);
         som_nome(t, b);
         tc_fino(b, 3, n + 2, T_B);
-        if (lig && cri_estado.trava >> t & 1u) {                                /* o cadeado */
+        if (lig && cri_estado.sua >> t & 1u)                                    /* a faixa é da pessoa: um quadrado azul */
+            tl_r(77, n + 2, 6, 6, T_A);
+        else if (lig && cri_estado.trava >> t & 1u) {                           /* o cadeado */
             tl_r(76, n, 9, 10, T_P);
             tl_moldura(78, n + 1, 5, 5, T_B);
             tl_r(77, n + 4, 7, 5, T_B);
@@ -602,49 +608,12 @@ TC void tc_faixas(int32_t base)
                 tl_r(x, TC_Y(f->step[i].note[k]) - (int32_t)(toca || dela) - gordo, z < 2 ? 2 : z, 2 + gordo + (int32_t)(toca | dela), dela ? T_A : T_B);
             }
         }
-#if CRI_SEGUE
-        for (i = 0; lig && t == song.sel && t < TRK_DRUM && !(cri_estado.trava >> t & 1u) && i < cri.nfila; i++) {
-            const cri_ficha_nota_t *q = &cri.fila[i];                           /* a faixa tocada cala, ou faz outra nota, ali? A própria nota, no começo do acorde */
-            uint32_t casa = cri_casa(), ini = q->casa * casa, prox = q->volta > cri.escrita, j, tem = 0;
-            if (q->entrou && (i + 1u < cri.nfila || fm1_ms - tc.nota_t >= TC_VE))
-                continue;
-            for (j = 0; prox && j < cri_estado.nespera; j++)
-                tem |= cri_estado.espera[j].faixa == t && cri_estado.espera[j].volta && cri_estado.espera[j].passo / casa == q->casa;
-            for (j = ini; !prox && j < ini + casa; j++)
-                for (k = 0; f->step[j].time == ST_NOTE && k < f->step[j].n; k++)
-                    tem |= (uint32_t)tc_dela(t, j, f->step[j].note[k]);
-            if (!tem && (pisca || !prox))
-                tl_r(TC_X(ini), TC_Y(q->nota) - 1, 6, 3, T_A);
-        }
-        for (k = 0; k < cri_estado.nespera && pisca; k++) {
-            const cri_espera_t *e = &cri_estado.espera[k];
-            if (e->faixa == t && e->volta) {
-                z = TC_X(e->passo + e->dura) - TC_X(e->passo) - 1;
-                tl_r(TC_X(e->passo), TC_Y(e->nota) - 1, z < 3 ? 3 : z, 3, T_A);
-            }
-        }
-#endif
         if (tc.tem && tc.vivo && tc.faixa == t && fm1_ms - tc.nota_t < TC_VE)         /* soou na hora: onde a música estava */
             tl_r(TC_X(tc.passo) - 2, t == TRK_DRUM ? y + (int32_t)(tc.nota * 5u & 7u) * (h - 4) / 7 : TC_Y(tc.nota) - 1, 6, 4, T_A);
     }
     if (song.playing)
         tl_r(TC_X(pos) - 1, TC_YF - 1, 1, base - TC_YF + 1, T_CZ);
 }
-#if CRI_SEGUE
-TC void tc_tira(void)                                                           /* a última tecla: que nota é e quando entra */
-{
-    const cri_ficha_nota_t *q = &cri.fila[cri.nfila ? cri.nfila - 1u : 0u];
-    uint32_t nova = fm1_ms - tc.nota_t < TC_VE, espera = cri_estado.ligado && cri.nfila && !q->entrou && !tc.vivo;
-    char b[40];
-    if (!tc.tem || !(nova || espera) || tc.vivo)                               /* (0.4: tocando ao vivo, a nota azul basta) */
-        return;
-    str_cpy(b, N_NOTE[tc.nota % 12u], sizeof b);
-    str_cpy(b + str_len(b), " ENTRA NO COMPASSO ", 24);                     /* (o número diz também quando é só na próxima repetição) */
-    fmt_int(b + str_len(b), (int32_t)(q->casa * cri_casa() / CB + 1u));
-    tl_r(0, 109, 240, 18, T_A);
-    tl_alto(b, 121, 111, T_B, 1);
-}
-#endif
 TC const char *tc_cat(uint32_t e)                                                /* a vizinhança do estilo */
 {
     const char *s = CRI_CAT;
@@ -658,6 +627,7 @@ TC void tc_draw(void)
     uint32_t toca = song.playing != 0, beat, pos;
     int32_t t, base, dt = (int32_t)(ce.t - tc.ult);
     char b[12];
+    static const char *const VARIA[VA_N] = {"NADA", "POUCO", "MÉDIO", "MUITO", "TUDO", "SEGUE"};
     const char *s = tc_cat(tc.estilo);
     tc.ult = ce.t;
     dt = dt > 60 ? 60 : dt;
@@ -700,10 +670,6 @@ TC void tc_draw(void)
         if (cri_estado.havia)
             tl_alto("ISSO LIMPARÁ SUAS FAIXAS", 121, 69, T_B, 1);
     }
-#if CRI_SEGUE
-    else
-        tc_tira();
-#endif
     rod_zera();
     rod_num(0, "SORTEIO", tc.num, 1, 999);
     if (cri_estado.ligado) {
@@ -717,7 +683,9 @@ TC void tc_draw(void)
         rod_texto(1, "TOM", "--");
         rod_texto(3, "VELOC", "--");
     }
-    rod_num(2, "VARIA", cri_varia * 10, 0, 100);
+    rod_texto(2, "VARIA", VARIA[cri_varia]);
+    rod[2].n = VA_N;
+    rod[2].k = cri_varia;
     rodape(NPAGES + 20u);
     base = TC_YF + 46 + (tc.some * 66 + 2048) / 4096;                           /* a legenda desce, e as faixas ocupam o lugar */
     if (base > 174)
@@ -745,19 +713,24 @@ TC int tc_toque(uint32_t camada)
     }
     return 1;
 }
+TC void cri_limpou(uint32_t t)                                                  /* ui_input.c: REC segurado limpou a faixa t: ela é da pessoa */
+{
+    if (cri_estado.ligado)
+        cri_dela(1u << (t & 3u)), cri_estado.mudou++;
+}
 TC int tc_desfaz(void)                                                          /* EDIT + OCT- */
 {
     if (!tc_shown())
         return 0;
-#if !CRI_SEGUE
-    if (cri_tira(song.sel)) {                                                   /* primeiro, as notas dela na faixa escolhida; de novo, a música de antes */
+    if (cri_tira(song.sel))                                                     /* primeiro, as notas dela na faixa escolhida */
         return 2;
-    }
-#endif
+    if (undo.valid && (!undo.undone || undo_i))                                 /* depois, o que ela limpou, gravou ou editou (undo_swap); por fim, a música de antes */
+        return 0;
     if (!cri_desfaz())
         return 0;
     cri_estado.havia = 1;
     tc.pend = 0;
+    tc_volta();
     return 1;
 }
 TC void tc_input(uint32_t pressed, uint32_t home, uint32_t notas)
@@ -769,11 +742,7 @@ TC void tc_input(uint32_t pressed, uint32_t home, uint32_t notas)
             tc.nota = kb_nt[k][0];
             tc.faixa = song.sel;
             tc.passo = song.playing && cri_estado.ligado ? cri_estado.passo : 0u;
-#if CRI_SEGUE
-            tc.vivo = song.sel >= NPART || !cri_estado.ligado || !song.playing || (cri_estado.trava | song.rec) >> song.sel & 1u;
-#else
             tc.vivo = 1;
-#endif
             tc.nota_t = fm1_ms;
             tc.tem = 1;
             if (!tc.vivo || cri_quer(TSEL))                                                       /* entra na música: a faixa cresce um pouco */
@@ -834,7 +803,7 @@ TC void tc_input(uint32_t pressed, uint32_t home, uint32_t notas)
             tc.num = (uint16_t)clamp(tc.num + accel(EN_K1, s, 998), 1, 999);
             tc_troca();
         } else if (k == 2u) {
-            cri_varia = (uint8_t)clamp(cri_varia + s, 0, 10);
+            cri_varia_gira(s > 0 ? 1 : -1);
         } else if (!cri_estado.ligado) {
             ui_message("PLAY PRIMEIRO");
         } else if (k == 1u) {

@@ -7,8 +7,8 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { mundo, listaDe } from '../tools/gen_estilos.mjs';
 const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), op = (n, d) => (process.argv.find(a => a.startsWith('--' + n + '=')) || `--${n}=${d}`).slice(n.length + 3);
 const LISTA = listaDe(path.join(R, 'firmware/src/criador_dados.h')), SEM = +op('sementes', 20), VOLTAS = +op('voltas', 8), FONTE = path.resolve(op('fonte', path.join(R, '../web/gerador'))), AUDIO = op('audio', ''), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'criador-')), W = path.join(TMP, 't.wasm');
-const compila = segue => { execFileSync('/usr/bin/python3', ['-B', '-m', 'ziglang', 'cc', '--target=wasm32-freestanding', '-O2', '-s', '-fno-builtin', '-ffreestanding', '-nostdlib', '-w', '-DUI_SMALL=', '-DCRI_SEGUE=' + segue, '-Ibuild/gen', '-Ifirmware/src', '-Ifirmware/hal', '-Iemulador', '-Wl,--no-entry', '-Wl,--export-memory', '-Wl,-z,stack-size=1048576', '-Wl,--global-base=1048576', '-o', W, 'tests/criador_teste.c'], { cwd: R, stdio: 'inherit' });
-return new WebAssembly.Module(fs.readFileSync(W)); }, MOD = compila(0), SEGUE = compila(1); let mod = MOD; fs.rmSync(TMP, { recursive: true });   // SEGUE: como a página, a harmonia seguindo as teclas (seção 2)
+const compila = () => { execFileSync('/usr/bin/python3', ['-B', '-m', 'ziglang', 'cc', '--target=wasm32-freestanding', '-O2', '-s', '-fno-builtin', '-ffreestanding', '-nostdlib', '-w', '-DUI_SMALL=', '-Ibuild/gen', '-Ifirmware/src', '-Ifirmware/hal', '-Iemulador', '-Wl,--no-entry', '-Wl,--export-memory', '-Wl,-z,stack-size=1048576', '-Wl,--global-base=1048576', '-o', W, 'tests/criador_teste.c'], { cwd: R, stdio: 'inherit' });
+return new WebAssembly.Module(fs.readFileSync(W)); }, MOD = compila(); let mod = MOD; fs.rmSync(TMP, { recursive: true });
 const liga = () => { const e = new WebAssembly.Instance(mod, {}).exports; e.emu_flash_vazia(); e.emu_init(); e.emu_start(); e.emu_render(256); return e; };
 const js = mundo(FONTE), G = js.Gerador, ES = js.Estilos, TB = 10; let e = liga();
 const ids = {}; for (let k = 0; ; k++) { const p = e.emu_nome(k); if (!p) break; const m = new Uint8Array(e.memory.buffer); let s = ''; for (let i = p; m[i]; i++) s += String.fromCharCode(m[i]); ids[s] = e.emu_nome_id(k); }
@@ -38,20 +38,23 @@ for (const k in assin) ok(assin[k].size === SEM, 'sementes diferentes, músicas 
 ok(quebras > 1000, 'a quebra cala a bateria em parte das músicas');
 console.log(`1. estilos: ${LISTA.length} x ${SEM} sementes x ${VOLTAS * 4} compassos, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 
-mod = SEGUE; e = liga();
-// ------------------------------------------------------------------ 2. a pessoa tocando: igual ao JS, espera, entra; travas no meio
+e = liga();
+// ------------------------------------------------------------------ 2. travas, igual ao JS; VARIA em SEGUE: a harmonia vai atrás da tecla, no tom, da casa seguinte em diante
 for (let k = 0; k < LISTA.length; k++) for (let s = 1; s <= 6; s++) {
-  const g = comeca(k, s * 31), V = g.e.n, mel = [60, 62, 64, 67, 61, 66, 59, 70, 65, 63]; let n = 0, esperou = 0, entrou = 0;
-  juntos(g, V * 7, u => {
-    if (u % 11 === 5 && u < V * 5) { const a = mel[(n++ * s + k) % 10] + (n % 3 ? 0 : 12); e.t_nota(a, 1); G.toca(g, a, false); if (n % 4 === 0) { e.t_nota(a + 4, 1); G.toca(g, a + 4, true); e.t_nota(a + 4, 0); } e.t_nota(a, 0); e.t_quadro(); iguais(g, LISTA[k] + ' nota no passo ' + u);
-      ok(e.t_le(3, 0) === g.tom && e.t_le(4, 0) === g.esc, 'tom das notas tocadas'); const q = e.t_le(6, 0); if (q) esperou++;
-      const b = new Uint8Array(e.memory.buffer, e.t_espera(), q * 5), js_ = G.esperando(g).filter(x => x.faixa === 2 && !(x.volta === g.volta + 1 && x.passo > V - 3)); const meu = []; for (let i = 0; i < q; i++) if (b[i * 5] === 2) meu.push(b[i * 5 + 1] + ':' + b[i * 5 + 2] + ':' + b[i * 5 + 4]); const dele = js_.map(x => x.passo + ':' + x.notas[0] + ':' + (x.volta - g.volta)); if (q < 24 && !(g.trava & 4) && !ok(new Set(meu.filter(x => +x.split(':')[0] < V - 2 || x.endsWith(':0'))).size === new Set(dele).size, 'notas esperando iguais às do JS') && falha['notas esperando iguais às do JS']<8) console.log(LISTA[k],u,'C',meu+'','JS',dele+'', g.fila.filter(f=>!f.entrou).map(f=>f.nota+'@'+f.volta+'/'+f.casa)+''); }
-    if (u === V * 2 + 20) { e.t_trava(s & 3); G.trava(g, s & 3, 1); } if (u === V * 5 + 30) { e.t_trava(s & 3); G.trava(g, s & 3, 0); }
-    if (u % V === 10) iguais(g, LISTA[k] + ' passo ' + u);
-  });
-  ok(esperou > 10, 'nota tocada aparece esperando'); ok(g.fila.some(f => f.entrou), 'nota entra'); ok(g.usr.some(x => x.length), 'nota na harmonia');
+  const g = comeca(k, s * 31), V = g.e.n;
+  juntos(g, V * 7, u => { if (u === V * 2 + 20) { e.t_trava(s & 3); G.trava(g, s & 3, 1); } if (u === V * 5 + 30) { e.t_trava(s & 3); G.trava(g, s & 3, 0); } if (u % V === 10) iguais(g, LISTA[k] + ' passo ' + u); });
 }
-console.log('2. notas e travas (CRI_SEGUE 1)'); mod = MOD; e = liga();
+{ let mudou = 0, vezes = 0; const notas = (t, V) => { const b = bytes(t), r = []; for (let i = 0; i < V; i++) if (b[i * TB + 5] === 0) for (let j = 0; j < b[i * TB + 4]; j++) r.push(b[i * TB + j]); return r; };
+  for (let k = 0; k < LISTA.length; k++) for (let s = 1; s <= 4; s++) {
+    e = liga(); e.t_varia(5); e.t_comeca(k, s * 31); e.t_trava(s & 3); const V = e.t_le(14, 0), casa = e.t_le(17, 0), anda = ate => { do { e.t_anda(4); e.t_quadro(); } while (e.t_passo() < ate); };
+    for (let n = 0; n < 12; n++) { anda(V + n * 13 + 5); const p = e.t_passo() % V, c = (Math.floor((p + 1) / casa) + 1) % (V / casa), a = [0, 1, 2, 3].map(bytes); e.t_nota(48 + (n * 7 + s) % 24, 1); e.t_nota(0, 0); const b = [0, 1, 2, 3].map(bytes);
+      ok(e.t_le(6, c) === 1, 'SEGUE: a nota entra na casa seguinte'); for (let t = 0; t < 4; t++) { let d = -1; for (let i = 0; i < V * TB && d < 0; i++) if (a[t][i] !== b[t][i]) d = i / TB | 0; if (t < 3 && t !== (s & 3) && c) { vezes++; mudou += d >= 0; } ok(d < 0 || t < 3 && t !== (s & 3) && d > p, 'SEGUE: só o que ainda vai tocar muda, nunca a travada nem a bateria'); } }
+    anda(V * 4 + 9); const m = e.t_le(11, 0); for (let t = 0; t < 3; t++) ok(notas(t, V).every(x => x >= 20 && x <= 108), 'SEGUE: nota no teclado'); ok(notas(1, V).length === 0 || m, 'SEGUE: escala'); e.t_varia(2); ok([...Array(8).keys()].every(c => !e.t_le(6, c)), 'sair de SEGUE solta a harmonia'); ok(!(e.t_sua() & ~(1 << (s & 3))), 'SEGUE não toma a faixa');
+  } ok(mudou > vezes * .4, 'SEGUE: as faixas mudam'); console.log(`   SEGUE: ${mudou} de ${vezes} faixas mudaram na hora`); }
+{ let q = 0; for (let k = 0; k < LISTA.length; k++) for (const niv of [0, 1, 3, 4]) { e = liga(); e.t_varia(niv); e.t_comeca(k, 500 + k * 7 + niv); e.t_trava(k & 3); const V = e.t_le(14, 0), casa = e.t_le(17, 0), preso = bytes(k & 3), som = [0, 1, 2].map(t => e.t_le(0, t) * 64 + e.t_le(1, t)) + '';
+    for (let v = 1; v < 9; v++) { while (e.t_passo() < v * V + 6) { e.t_anda(4); e.t_quadro(); } ok(!Buffer.compare(preso, bytes(k & 3)), 'VARIA não mexe na faixa travada'); for (let t = 1; t < 3; t++) { const b = bytes(t); for (let i = 0; i < V; i++) if (b[i * TB + 5] === 0) for (let j = 0; j < b[i * TB + 4]; j++) { q++; ok(e.t_le(16, i / casa | 0) >> b[i * TB + j] % 12 & 1, 'VARIA: nota na escala da casa'); } } }
+    ok(som === [0, 1, 2].map(t => e.t_le(0, t) * 64 + e.t_le(1, t)) + '', 'VARIA não troca o som sozinho'); } console.log(`   VARIA: ${q} notas conferidas na escala, com uma faixa travada`); }
+console.log('2. travas, e a harmonia que segue as teclas'); e = liga();
 
 // ------------------------------------------------------------------ 3. o que é da pessoa fica: trava, edição, troca de som, efeito, desfazer, parar
 for (let k = 0; k < LISTA.length; k++) {

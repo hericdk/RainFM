@@ -16,7 +16,7 @@ const pico = b => { let p = 0; for (let i = 0; i < b.length; i += 4) p = Math.ma
 
 // ---- 2. o mesmo som da etapa 13 com ele desligado
 if (fs.existsSync(V13)) { for (const est of [0, 6, 15, 22, 36, 42]) { const s = [W, V13].map(w => grava(criador(w, est), 12000)); diz(s[0].equals(s[1]) && pico(s[0]) > .05, `estilo ${est}: 12 s do criador iguais aos da etapa 13 com TODAS (pico ${pico(s[0]).toFixed(2)})`); }
-  { const f = w => { const r = criador(w, 6); r.som = []; r.faz('faixa:1'); for (const x of ['w3_', '300ms', '-w3', 'glo_', 'w5', '900ms', 'w5', 'w0', '900ms', 'w0', '-glo', 'faixa:3', 'w0', 'w2', 'rec', '900ms', 'w4', 'rec', '600ms', 'play', '500ms', 'play', '2000ms']) r.faz(x); return Buffer.concat(r.som.map(a => Buffer.from(a.buffer))); }; const [a, b] = [W, V13].map(f); diz(a.equals(b), 'teclas, SOLO, CALAR, GRAVAR, PARAR e TOCAR por cima do criador: iguais também'); }
+  { const f = w => { const r = criador(w, 6); r.som = []; r.faz('faixa:1'); for (const x of ['w3_', '300ms', '-w3', 'glo_', 'w5', '900ms', 'w5', 'w0', '900ms', 'w0', '-glo', 'faixa:3', 'w0', 'w2', 'play', '500ms', 'play', '2000ms']) r.faz(x); return Buffer.concat(r.som.map(a => Buffer.from(a.buffer))); }; const [a, b] = [W, V13].map(f); diz(a.equals(b), 'teclas, SOLO, CALAR, PARAR e TOCAR por cima do criador: iguais também'); }
 
   // ---- 3. o que a etapa 13 guardou com o PARTY ligado
   for (const l of [[0, 0, 0, 0], [0, 3, 1, 0], [1, 2, 4, 1], [2, 1, 3, 0], [3, 0, 2, 0]]) for (const tocando of [0, 1]) { const g = criador(V13, 6), f0 = [3, 0, 2, 0]; poe(g, l); g.ms(2500); const desc = g.m.e.emu_party(4, -1); if (!tocando) { g.faz('play'); g.ms(3000); } const f = g.m.flash(); poe(g, f0); const fT = g.m.flash();

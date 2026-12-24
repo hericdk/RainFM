@@ -2,7 +2,7 @@
 /* SMK-37 PRO: a HOME CONTROLES (incluído por felucca.c depois de ui_chuva.c). PATCH anda HOME 1, 2, 3 e esta.
  *   mexer escolhe: tocar um pad, girar K5 a K8, mover um fader ou uma roda; K1 a K4 editam o escolhido.
  *   pad seguro + tecla: o pad guarda o som da faixa e essa nota (na bateria, o tambor da tecla).
- *   PARA: os ajustes gerais (LUZ, BRILHO, TOQUE, FÁBRICA; OCT+ confirma).
+ *   PARA: os ajustes gerais (LUZ, FORÇA, BRILHO, FÁBRICA; OCT+ confirma).
  * Vale para o aparelho, não para a música; vai para a memória ao sair daqui (smk37_partida.c smk_ctl_guarda). */
 
 /* ---- o que um knob, um fader ou uma roda pode fazer. A partir de SD_KF: as funções dos knobs da HOME 1 (ui.c KF) --- */
@@ -12,14 +12,17 @@ static const char *const SD_NOME[SD_KF] = {"NADA", "PÁGINA", "SOM", "FAIXA", "V
                                            "VOL BATERIA", "OITAVA", "TIMBRE 1", "TIMBRE 2", "TIMBRE 3", "TIMBRE 4", "TIMBRE 5",
                                            "TIMBRE 6", "TIMBRE 7", "TIMBRE 8", "VIBRATO", "AFINAÇÃO"};
 UI_SMALL static const char *sd_nome(uint32_t d) { return d < SD_KF ? SD_NOME[d] : d < SD_N ? KF[d - SD_KF].nome : ""; }
-/* em q (0 knob, 1 fader, 2 roda) a função d serve? Os que andam um a um não servem onde a posição manda */
+/* em q (0 knob, 1 fader, 2 PITCH, 3 MOD) a função d serve? Os que andam um a um não servem onde a posição manda.
+ * Nas rodas, fora DOBRA (kf_do_knob a troca por FORÇA) e, na MOD, que só sobe, VOL TOQUE, que já nasce no máximo */
 UI_SMALL static int sd_serve(uint32_t d, uint32_t q)
 {
     if (d >= SD_KF) {
         uint32_t f = d - SD_KF;
-        return !q || (f != KF_EFEITO && f != KF_FAV && f != KF_MAOS && f != KF_ENERGIA);
+        return !q || (f != KF_EFEITO && f != KF_FAV && f != KF_MAOS && f != KF_ENERGIA && (q < 2u || f != KF_DOBRA) && (q < 3u || f != KF_TOQUE));
     }
-    return d == SD_ENTORTA ? q == 2u : !q || d == SD_NADA || (d >= SD_MASTER && d != SD_OITAVA);
+    if (d == SD_MASTER)                                         /* (numa roda ele nunca fez nada) */
+        return q < 2u;
+    return d == SD_ENTORTA ? q >= 2u : !q || d == SD_NADA || (d >= SD_MASTER && d != SD_OITAVA);
 }
 UI_SMALL static uint32_t sd_anda(uint32_t d, int32_t s, uint32_t q)        /* o seguinte que serve; para nas pontas */
 {
@@ -54,23 +57,59 @@ UI_SMALL static int16_t *sd_valor(uint32_t d, const param_desc_t **pd)
     sd_larga();
     return *pd ? vp : 0;
 }
-UI_SMALL static void sd_diz(uint32_t d)                                    /* "NOME 80" na tira do recado */
+UI_SMALL static int sd_texto(uint32_t d, char *b)                          /* o valor de d, escrito em b (14). 0: não é um número */
 {
     const param_desc_t *pd;
-    char a[20], b[14];
     const char *un = "";
     int16_t *v = d == SD_MASTER ? 0 : sd_valor(d, &pd);
     if (d == SD_MASTER)
         fmt_int(b, smk_master * 100 / 1023);
     else if (!v)
-        return;
+        return 0;
     else if (d < SD_TIMBRE)
         fmt_int(b, *v * 100 / 127);
     else
         param_format(pd, *v, b, &un);
+    if (d != SD_MASTER && pd->names)
+        str_cpy(b, pt_valor(b), 14);
+    return 1;
+}
+UI_SMALL static void sd_recado(uint32_t d, const char *b)                  /* "NOME 80" na tira do recado */
+{
+    char a[20];
     str_cpy(a, sd_nome(d), sizeof a - 2u);
     str_cpy(a + str_len(a), " ", 2);
-    ui_say(a, pd && d != SD_MASTER && pd->names ? pt_valor(b) : b);
+    ui_say(a, b);
+}
+UI_SMALL static void sd_diz(uint32_t d)
+{
+    char b[14];
+    if (sd_texto(d, b))
+        sd_recado(d, b);
+}
+/* o valor que a roda i dá agora à função dela, e em q a posição dele (0..256; na AFINAÇÃO -256..256, do meio). 0: nada a dizer */
+UI_SMALL static int smk_roda_texto(uint32_t i, char *b, int32_t *q)
+{
+    uint32_t d = smk_ctl.roda[i];
+    const param_desc_t *pd;
+    int16_t *v;
+    if (d == SD_ENTORTA) {
+        int32_t s = perf_bend * 10 / 4096;
+        *q = perf_bend * 256 / (int32_t)(SMK_BEND_ST * 4096u);
+        str_cpy(b, s < 0 ? "-0" : s ? "+0" : "0", 3);             /* (fmt_fix não põe o zero antes do ponto) */
+        fmt_fix(b + (s != 0) + (tl_abs(s) < 10), tl_abs(s), 1);
+        str_cpy(b + str_len(b), " ST", 4);
+        return 1;
+    }
+    if (d == SD_VIBRA) {
+        *q = perf_modw * 256 / 127;
+        fmt_int(b, perf_modw * 100 / 127);
+        return 1;
+    }
+    if (d == SD_MASTER || !(v = sd_valor(d, &pd)) || pd->max <= pd->min)
+        return 0;
+    *q = (*v - pd->min) * 256 / (pd->max - pd->min);
+    return sd_texto(d, b);
 }
 UI_SMALL static void sd_gira(uint32_t d, int32_t s)                        /* um knob extra andou s cliques */
 {
@@ -170,8 +209,12 @@ UI_SMALL static int smk_ctl_confere(smk_ctl_t *c)
                 c->fader[b][i] = SMK_FAB_FADER[b][i];
         }
     for (i = 0; i < 2u; i++)
-        if (!sd_serve(c->roda[i], 2) || c->roda[i] >= SD_N)
+        if (!sd_serve(c->roda[i], 2u + i) || c->roda[i] >= SD_N)
             c->roda[i] = SMK_FAB_RODA[i];
+    c->igual &= 1u;
+    for (i = 0; i < 2u; i++)
+        if (c->roda_fx[i] > PUNCH_NFX)
+            c->roda_fx[i] = 0;
     c->luz %= SMK_LUZ_N, c->brilho %= 3u, c->toque %= 3u;
     for (i = 0; i < SMK_NSOM; i++) {
         smk_som_t *s = &c->som[i];
@@ -290,6 +333,11 @@ UI_SMALL static void ct_escolhe(uint32_t s)
     if (s != ct.sel)
         ct.sel_t = fm1_ms, ct.fab = 0;
     ct.sel = (uint8_t)s;
+}
+UI_SMALL static void ct_banco(uint32_t s)                      /* KNOB BANK ou FADER BANK: mostra um do banco que entrou */
+{
+    if (ct.sel < s || ct.sel >= s + 4u)
+        ct_escolhe(s);
 }
 UI_SMALL static void ct_abre(void)
 {
@@ -452,6 +500,8 @@ UI_SMALL static void ct_fabrica(void)
             uint8_t *d;
             ct.sel = (uint8_t)i;
             d = ct_destino(&q);
+            if (i == CT_RODA)
+                smk_ctl.roda_fx[0] = smk_ctl.roda_fx[1] = 0;
             *d = !q ? SMK_FAB_KNOB[smk_banco_k][i - CT_KNOB] : q == 1u ? SMK_FAB_FADER[smk_banco_f][i - CT_FADER] : SMK_FAB_RODA[i - CT_RODA];
             ct.sel = (uint8_t)era;
         }
@@ -522,15 +572,25 @@ UI_SMALL __attribute__((noinline)) static void ct_input(uint32_t pressed, uint32
             ct_gira_pad(i, s);
         else if (ct.sel < CT_GERAL) {
             uint8_t *d;
+            if ((i == 1u || i == 2u) && ct.sel == CT_RODA) {   /* K2 e K3: os efeitos de FX + PITCH */
+                smk_ctl.roda_fx[i - 1u] = (uint8_t)(clamp((int32_t)smk_roda_fx(i - 1u) + (s > 0 ? 1 : -1), 0, (int32_t)PUNCH_NFX - 1) + 1);
+                ct.mudou = 1;
+            }
             if (i)
                 continue;
             d = ct_destino(&b);
-            *d = (uint8_t)sd_anda(*d, s, b);
+            *d = (uint8_t)sd_anda(*d, s, b + (ct.sel == CT_RODA + 1u));
             ct.mudou = 1;
         } else if (i == 3u)
             ct.fab = (uint8_t)clamp(ct.fab + (s > 0 ? 1 : -1), 0, 3);
-        else {
-            uint8_t *d = i == 0u ? &smk_ctl.luz : i == 1u ? &smk_ctl.brilho : &smk_ctl.toque;
+        else if (i == 1u) {                                    /* FORÇA: NÃO, LEVE, NORMAL, FIRME */
+            int32_t f = clamp((smk_ctl.igual ? 0 : smk_ctl.toque + 1) + (s > 0 ? 1 : -1), 0, 3);
+            smk_ctl.igual = !f;
+            if (f)
+                smk_ctl.toque = (uint8_t)(f - 1);
+            ct.mudou = 1;
+        } else {
+            uint8_t *d = i == 0u ? &smk_ctl.luz : &smk_ctl.brilho;
             *d = (uint8_t)clamp(*d + (s > 0 ? 1 : -1), 0, 2);
             ct.mudou = 1;
         }
@@ -569,11 +629,10 @@ UI_SMALL __attribute__((noinline)) static void ct_desenho(void)
     uint32_t c;
     tl_moldura(1, y0, 238, 122, T_CZ);
     for (i = 0; i < 2; i++) {                                  /* as rodas */
-        int32_t v = clamp((int32_t)fm1_in.roda[i] - (i ? 485 : 540), i ? 0 : -80, i ? 130 : 80);
         c = ct.sel == CT_RODA + (uint32_t)i ? T_A : T_B;
         x = 7 + i * 10;
         tl_moldura(x, y0 + 7, 8, 28, c);
-        tl_r(x + 2, y0 + (i ? 30 - v * 20 / 130 : 20 - v * 10 / 80), 4, 3, c);
+        tl_r(x + 2, y0 + (i ? 30 - smk_roda_x[1] * 20 / 127 : 20 - smk_roda_x[0] * 10 / 8192), 4, 3, c);
     }
     tl_rd(29, y0 + 7, 22, 22, T_CZ, 6);                        /* a tela, e nela esta mesma tela */
     tl_moldura(29, y0 + 7, 22, 22, ct.sel == CT_GERAL ? T_A : T_CZ);
@@ -620,7 +679,7 @@ UI_SMALL __attribute__((noinline)) static void ct_draw(void)
 {
     static const char *const T[PT_NTIPO] = {"VAZIO", "TAMBOR", "NOTA", "FAIXA", "TROCA SOM", "FUNÇÃO"};
     static const char *const L[SMK_LUZ_N] = {"TEMPO", "FAIXAS", "PARADA"}, *const B[3] = {"BAIXO", "MÉDIO", "ALTO"};
-    static const char *const Q[3] = {"LEVE", "NORMAL", "FIRME"}, *const F[4] = {"NÃO", "ESTE", "16 PADS", "TUDO"};
+    static const char *const Q[4] = {"NÃO", "LEVE", "NORMAL", "FIRME"}, *const F[4] = {"NÃO", "ESTE", "16 PADS", "TUDO"};
     static const char *const FX[4] = {"FAIXA 1", "FAIXA 2", "FAIXA 3", "ESCOLHIDA"}, *const FE[2] = {"SIM", "NÃO"};
     static const char *const G[] = {"LOOPS", "PARADAS", "FILTROS", "MAIS", "MUDO", "SOLO", "RITMO", "PARTES", "TRANSPORTE", "FAIXA", "SOM", "DESFAZER",
                                     "ENVIOS", "ENERGIA"};
@@ -691,12 +750,24 @@ UI_SMALL __attribute__((noinline)) static void ct_draw(void)
         str_cpy(b, sd_nome(d), sizeof b);
         rod_num(0, "FAZ", (int32_t)d, 0, SD_N - 1);
         str_cpy(rod[0].v, sd_nome(d), sizeof rod[0].v);
+        for (i = 0; i < 2u && ct.sel == CT_RODA; i++) {
+            static const char *const S[2] = {"FX CIMA", "FX BAIXO"};
+            rod_num(1u + i, S[i], (int32_t)smk_roda_fx(i), 0, PUNCH_NFX - 1);
+            str_cpy(rod[1u + i].v, RI_TOQUE[smk_roda_fx(i)], sizeof rod[0].v);
+        }
+        if (ct.sel >= CT_RODA) {
+            char n[14];
+            int32_t p;
+            if (smk_roda_texto(ct.sel - CT_RODA, n, &p))
+                rod_texto(3, "AGORA", n);
+        }
     } else {
         str_cpy(a, "AJUSTES", sizeof a);
         str_cpy(b, ct.fab ? "OCT+ CONFIRMA" : "PARA: VOLTA", sizeof b);
         rod_texto(0, "LUZ", L[smk_ctl.luz % 3u]), rod[0].n = 3, rod[0].k = smk_ctl.luz;
-        rod_texto(1, "BRILHO", B[smk_ctl.brilho % 3u]), rod[1].n = 3, rod[1].k = smk_ctl.brilho;
-        rod_texto(2, "TOQUE", Q[smk_ctl.toque % 3u]), rod[2].n = 3, rod[2].k = smk_ctl.toque;
+        i = smk_ctl.igual ? 0u : smk_ctl.toque % 3u + 1u;
+        rod_texto(1, "FORÇA", Q[i]), rod[1].n = 4, rod[1].k = (uint8_t)i;
+        rod_texto(2, "BRILHO", B[smk_ctl.brilho % 3u]), rod[2].n = 3, rod[2].k = smk_ctl.brilho;
         rod_texto(3, "FÁBRICA", F[ct.fab & 3u]), rod[3].n = 4, rod[3].k = ct.fab;
     }
     ch_pag = NPAGES + 19u;
@@ -711,8 +782,10 @@ UI_SMALL __attribute__((noinline)) static void ct_draw(void)
     tl_r(0, 156, 240, 84, T_P);
     if (ct.sel < CT_KNOB)
         tl_g("SEGURE O PAD E TOQUE UMA TECLA", 121, 160, T_CZ, 1, 1);
+    else if (ct.sel < CT_RODA)
+        tl_g(ct.sel < CT_FADER ? "KNOB BANK: O OUTRO BANCO" : "FADER BANK: O OUTRO BANCO", 121, 160, T_CZ, 1, 1);
     else if (ct.sel < CT_GERAL)
-        tl_g("GIRE K1: O QUE ELE FAZ", 121, 160, T_CZ, 1, 1);
+        tl_g(ct.sel == CT_RODA ? "K2 E K3: COM FX SEGURO" : "GIRE K1: O QUE ELA FAZ", 121, 160, T_CZ, 1, 1);
     else
         tl_g("VALE PARA TODA MÚSICA", 121, 160, T_CZ, 1, 1);
     rodape(NPAGES + (ct.sel < CT_KNOB ? 19u : ct.sel < CT_GERAL ? 21u : 22u));

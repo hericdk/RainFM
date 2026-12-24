@@ -65,7 +65,8 @@ POR_NOTA static __attribute__((noinline)) void vowel_at(int32_t pos, int32_t *f,
 }
 
 /* ---- a FALA. A tecla diz a vogal, a oitava a consoante: dó A, ré E, mi I, fá O, sol U, lá AI, si AU; a preta tem a vogal da branca à
- * esquerda e a outra consoante da oitava. Por oitava, branca e preta: 0 (só a vogal) M · L N · S T · R (de rato) K · X P, e volta */
+ * esquerda e a outra consoante da oitava. Por oitava, branca e preta: 0 (só a vogal) M · L N · S T · R (de rato) K · X P, e volta. (1.0, pedido
+ * 228) a tecla do NO, o fá# do meio, diz O */
 typedef struct { uint8_t f[3], ms, voz, ru, lo; } fala_t;        /* formantes (x 32 Hz) e tempo da consoante, a voz (/ 16) e o chiado nela, de onde F2 parte */
 static const fala_t FALA_C[10] = {
     {{0, 0, 0}, 0, 16, 0, 0},         {{8, 30, 68}, 75, 12, 0, 28},     /* -, M */
@@ -80,6 +81,8 @@ POR_NOTA static __attribute__((noinline)) uint32_t fala_silaba(const int16_t *p,
     uint32_t k = nota % 12u;
     if (p[P_E1])
         return (uint32_t)(p[P_E1] - 1) / 7u % 10u * 8u + (uint32_t)(p[P_E1] - 1) % 7u;
+    if (nota == 66u)
+        return 3u;
     return ((nota / 12u + 1u) % 5u * 2u + ((0x54Au >> k) & 1u)) * 8u + VOG[k];
 }
 /* quanto da vogal já soa, 0 (na consoante) a 256, ms depois da nota */

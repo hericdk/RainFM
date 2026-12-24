@@ -43,7 +43,7 @@ parte('CHORD, NOTE REPEAT e ARP', () => {
   const a = ac(); h.bt('chord'); ok('CHORD: um toque liga a tríade', ac() === a + 1 && /TR/.test(h.aviso()), [ac(), h.aviso()]);
   for (let i = 0; i < 5; i++) h.bt('chord'); ok('... seis toques e volta ao NÃO', ac() === a);
   h.seg('chord'); h.ms(400); const d = ac(); h.tec(10, 1); h.ms(80); const v = m.le('vozes'); h.tec(10, 0); h.sol('chord'); ok('CHORD seguro: acorde só enquanto dura', d === 1 && ac() === 0 && v >= 3, [d, ac(), v]);
-  const r = m.le('repetir'); h.bt('repeat'); ok('NOTE REPEAT: um toque liga 1/4', m.le('repetir') === r + 1, h.aviso()); for (let i = 0; i < 4; i++) h.bt('repeat'); ok('... cinco toques e desliga', m.le('repetir') === r);
+  const r = m.le('repetir'); h.bt('repeat'); ok('NOTE REPEAT: um toque liga', m.le('repetir') > 0 && r === 0, h.aviso()); h.bt('repeat'); ok('... outro toque desliga', m.le('repetir') === 0);
   h.seg('repeat'); h.ms(450); const c = m.le('camada'), g = m.le('golpes'); h.padv(10, 800); h.ms(900); ok('NOTE REPEAT seguro + pad: repete', m.le('golpes') > g + 3, m.le('golpes') - g); h.padv(10, 0); h.ms(100); const q = m.le('golpes'); h.ms(600); ok('... e para ao soltar', m.le('golpes') === q); h.sol('repeat');
   h.seg('arp'); h.ms(450); ok('ARP seguro: a mesma camada', m.le('camada') === c && c > 0, c); h.sol('arp'); ok('e soltar volta', m.le('camada') === 0);
 });

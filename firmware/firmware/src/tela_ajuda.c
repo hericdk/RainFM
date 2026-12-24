@@ -40,7 +40,7 @@ static const uint16_t AJ_PAG[] = {
     AJ(B_EDIT, AJ_SEGURE, AJP_ENV),
     AJ(B_GLO, AJ_TOQUE, AJP_MESA), AJ(B_GLO, AJ_TOQUE, AJP_GERAL), AJ(B_GLO, AJ_TOQUE, AJP_MAOS), AJ(B_GLO, AJ_SEGURE, AJ_CAM + LY_MIX),
     AJ(B_HOME, AJ_TOQUE, AJP_FAIXAS), AJ(B_HOME, AJ_TOQUE, AJP_SONS), AJ(B_HOME, AJ_GIRE, AJP_SONS), AJ(B_HOME, AJ_TOQUE, AJ_CRIA),
-    AJ(B_HOME, AJ_GIRE, AJ_CRIA), AJ(B_HOME, AJ_TOQUE, AJ_CRIA), AJ(B_HOME, AJ_TOQUE, AJ_CRIA), AJ(B_HOME, AJ_SEGURE, AJ_CRIA),
+    AJ(B_HOME, AJ_GIRE, AJ_CRIA), AJ(B_HOME, AJ_GIRE, AJ_CRIA), AJ(B_HOME, AJ_TOQUE, AJ_CRIA), AJ(B_HOME, AJ_TOQUE, AJ_CRIA), AJ(B_HOME, AJ_TOQUE, AJ_CRIA), AJ(B_HOME, AJ_SEGURE, AJ_CRIA),
     AJ(B_HOME, AJ_SEGURE, AJ_MENU), AJ(B_HOME, AJ_SEGURE, AJP_MIDI), AJ(B_HOME, AJ_SEGURE, AJ_VISU), AJ(B_HOME, AJ_SEGURE, AJ_CAM + LY_MIX),
     AJ(B_SAVE, AJ_TOQUE, AJP_PARTES), AJ(B_SAVE, AJ_TOQUE, AJP_MUSICA), AJ(B_SAVE, AJ_TOQUE, AJP_MEUS), AJ(B_SAVE, AJ_TOQUE, AJP_FERRA),
     AJ(B_SAVE, AJ_SEGURE, AJ_CAM + LY_SONG),
@@ -51,7 +51,7 @@ static const uint16_t AJ_PAG[] = {
     AJ(B_REC, AJ_TOQUE, AJ_GRAVA), AJ(B_REC, AJ_GIRE, AJ_GRAVA), AJ(B_REC, AJ_SEGURE, AJP_FAIXAS),
     AJ(B_OCTDN, AJ_TOQUE, AJP_MAOS),
     AJ(B_OCTUP, AJ_TOQUE, AJP_MAOS),
-    AJ(AJ_KNOB, AJ_GIRE, AJP_FX), AJ(AJ_KNOB, AJ_GIRE, AJP_FAIXAS), AJ(AJ_KNOB, AJ_GIRE, AJ_MENU),
+    AJ(AJ_KNOB, AJ_GIRE, AJP_FX), AJ(AJ_KNOB, AJ_GIRE, AJP_FAIXAS), AJ(AJ_KNOB, AJ_GIRE, AJP_FAIXAS), AJ(AJ_KNOB, AJ_GIRE, AJ_MENU),
     AJ(AJ_SEL, AJ_GIRE, AJP_LFO),
     AJ(AJ_ALGO, AJ_GIRE, AJP_FAIXAS),
     AJ(AJ_PRE, AJ_GIRE, AJP_SONS),
@@ -60,7 +60,7 @@ static const uint16_t AJ_PAG[] = {
 };
 /* um texto por página, na mesma ordem; '|' troca de linha (até 3 linhas; até 33 letras, 32 com rótulo). O que vem antes de ":", do começo
  * da linha ou da frase, é um rótulo: branco sobre azul. Curto, e nunca partido em duas linhas */
-/* (etapa 15) escreva aqui; na imagem vai AJ_CURTO, o mesmo texto com um dicionário de pares (tools/gen_ajuda.py, 1,9 KB a menos) */
+/* (etapa 15) escreva aqui; na imagem vai AJ_CURTO, o mesmo texto com um dicionário de pares (tools/gen_ajuda.py, 2 KB a menos) */
 static const char __attribute__((unused)) AJ_TXT[] =
     "VCO: O SOM POR DENTRO.|KNOB 1 A 4: MUDAM COM O SOM.|FX DE NOVO: A PÁGINA SEGUINTE.\0"
     "FILTRO: ABAFA OU TIRA O GRAVE.|ASSOBIO: O FILTRO CANTA.|ABRE: PELO ENV. ONDA: PELO LFO.\0"
@@ -100,8 +100,10 @@ static const char __attribute__((unused)) AJ_TXT[] =
     "PRINCIPAL: AS 4 FAIXAS.|AZUL: A ESCOLHIDA.|DE OUTRA TELA, HOME VEM AQUI.\0"
     "HOME DE NOVO: ESCOLHA O SOM.|PRESETS: DE SOM EM SOM.|SELECT: DE GRUPO EM GRUPO.\0"
     "KNOB 3: FAVORITO, COM ESTRELA,|NO PRIMEIRO GRUPO.\0"
-    "MAIS UMA VEZ: O CRIADOR.|SELECT: O ESTILO. PLAY: TOCA.|REC: OUTRA MÚSICA.\0"
+    "MAIS UMA VEZ: O CRIADOR.|SELECT: O ESTILO. PLAY: TOCA.|SAIU E VOLTOU: ELA SEGUE.\0"
     "KNOB 1: SORTEIO. KNOB 2: O TOM.|KNOB 3: QUANTO MUDA SOZINHA.|KNOB 4: A VELOCIDADE.\0"
+    "KNOB 3, VARIA: DE NADA A TUDO.|SEGUE: BAIXO, ACORDE E SOLO|VÃO ATRÁS DAS SUAS TECLAS.\0"
+    "REC, UM TOQUE: OUTRA MÚSICA.|REC SEGURADO: LIMPA A FAIXA|ESCOLHIDA, E ELA FICA SUA.\0"
     "ALGORITHM: ESCOLHE A FAIXA.|PRESETS: TROCA O SOM DELA.|SEL: TRAVA, E ELA NÃO MUDA.\0"
     "TECLAS: SUA NOTA FICA, EM AZUL,|SÓ NA FAIXA ESCOLHIDA.|OCT: A OITAVA DELA.\0"
     "EDIT + OCT-: TIRA SUAS NOTAS.|DE NOVO: VOLTA O QUE HAVIA.\0"
@@ -132,6 +134,7 @@ static const char __attribute__((unused)) AJ_TXT[] =
     "TOQUE: TECLADO MAIS AGUDO.|BATERIA: SEGURE E BATA FORTE.|OS DOIS JUNTOS: VOLTA AO MEIO.\0"
     "MEXEM NOS 4 NOMES DE BAIXO.|GIRO RÁPIDO: ANDA MAIS.\0"
     "HOMES: EFEITO (ABAFA OU SALA),|ACORDE, FAVORITO E VOLUME.\0"
+    "NA BATERIA, KNOB 2: BATE 2, 3|OU 4 VEZES. KNOB 3: REPETE COM|A TECLA APERTADA.\0"
     "TROCAR: NO MENU, EM TOCAR,|GIRE KNOB 1.|CUSTOM: VOCÊ ESCOLHE OS 4.\0"
     "SELECT: TROCA DE PÁGINA.|TRAÇO AZUL: PÁGINA MEXIDA.|NA PRINCIPAL: A VELOCIDADE.\0"
     "ESCOLHE A FAIXA.|BATERIA: É A QUARTA, SEM SEL,|ENV, LFO E ARP.\0"
@@ -315,14 +318,14 @@ AJ_FN void aj_texto(char *d, uint32_t p)
 {
     const uint8_t *s = AJ_CURTO;
     uint8_t vem[AJ_FUNDO];                                              /* as segundas metades que ainda faltam */
-    uint32_t c, n = 0;
+    uint32_t c, k, n = 0;
     while (p)
         p -= !*s++;
     do {
         c = n ? vem[--n] : *s++;
-        while (c >= 0xA0u && c != 0xC3u) {
-            vem[n++] = AJ_PAR[c - 0xA0u][1];
-            c = AJ_PAR[c - 0xA0u][0];
+        while ((k = c >= 0xA0u ? c - 0xA0u : c < 32u ? c + 96u : c < 0x5Bu ? 96u : c + 37u) < NELEM(AJ_PAR) && AJ_PAR[k][0]) {
+            vem[n++] = AJ_PAR[k][1];
+            c = AJ_PAR[k][0];
         }
         *d++ = (char)c;
     } while (c);

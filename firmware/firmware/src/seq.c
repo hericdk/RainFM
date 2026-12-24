@@ -1888,7 +1888,7 @@ POR_TECLA static int arp_step(track_t *t)
  * first key while stopped. A new chord starts at once unless the grid is just ahead. While recording,
  * each note it plays is recorded (what you hear) */
 static uint8_t arp_conta[NPART];                     /* parado: os passos desde a primeira tecla (LOAD) */
-static void arp_tick(track_t *t, uint32_t adv)
+POR_TECLA static void arp_tick(track_t *t, uint32_t adv)
 {
     uint32_t div = (uint32_t)t->p[P_ARATE] % NDIV_SHORT, u = div_units(div), into, slen, abs = 0, fire = 0;
     if (t->arp_note) {
@@ -2064,11 +2064,8 @@ POR_TECLA static void kh_release(track_t *t)                  /* every held note
     kh_phys[ti] = 0;
 }
 #ifdef FELUCCA_CRIADOR
-#ifndef CRI_SEGUE
-#define CRI_SEGUE 0                                  /* 1: até a 0.5 etapa 10, a tecla no criador não soava: mudava a harmonia das três melodias. 0: soa e fica só na faixa escolhida */
-#endif
 static int cri_quer(const track_t *t);               /* criador.c: 1 = a tecla desta faixa, agora, é da música do criador */
-static int cri_tecla(const track_t *t, uint32_t nota, uint32_t on);      /* criador.c: 1 = a nota entra na música do criador, não soa agora */
+static int cri_tecla(const track_t *t, uint32_t nota, uint32_t on);      /* criador.c: a nota vai também para a música do criador (sempre 0: ela soa) */
 #endif
 POR_TECLA static void input_on(track_t *t, uint32_t note, uint32_t vel)
 {
@@ -2383,7 +2380,7 @@ POR_TECLA static void roll_end(uint32_t r)
     roll[r].on = 0;
 }
 
-static void roll_block(uint32_t adv)
+POR_TECLA static void roll_block(uint32_t adv)
 {
     uint32_t r, u, into, slen;
     dob_block(adv);
@@ -2391,6 +2388,12 @@ static void roll_block(uint32_t adv)
         uint32_t novo = roll[r].den && toc_den() && toc_den() != roll[r].den;
         if (!roll[r].on)
             continue;
+#if BOARD_SMK37
+        if (roll[r].den && !toc_den()) {             /* NOTE REPEAT desligou: cala na hora, com a tecla ainda apertada */
+            roll_end(r);
+            continue;
+        }
+#endif
         if (novo)                                    /* REPETIR girou com a tecla segurada (em NÃO, ela segue como começou) */
             roll[r].den = (uint8_t)toc_den();
         u = BEAT_U / (roll[r].den ? roll[r].den : roll_den());
@@ -2666,9 +2669,6 @@ POR_TECLA static void key_down(uint32_t k)
         }
         kb_root[k] = (uint8_t)n;                      /* (sem o SUBIR: o arpejo guarda a diferença) */
         kb_oct[k] = (int8_t)song.octave;
-#if defined(FELUCCA_CRIADOR) && CRI_SEGUE
-        vivo = !cri_quer(t);                          /* (a nota é da música do criador: TOCAR não mexe nela) */
-#endif
         if (vivo) {
             n = toc_nota(t, n);
             ac = toc_acorde(t);
@@ -2810,7 +2810,7 @@ static void keyboard_block(void)
      * erasing) */
     if (!(layer_buttons() & ly_bit[LY_ROLL]))         /* ARP up (and not locked): the rolls end (the keys stay silent) */
         for (r = 0; r < NROLL; r++)
-            if (roll[r].on && roll[r].key < KBN && !roll[r].den)        /* (REPETIR: é a tecla que acaba) (2.7: not the LIVE page's, key 0x80 + note: its pad ends them) */
+            if (roll[r].on && roll[r].key < NO_SMK(KBN, 0x80u) && !roll[r].den)        /* (REPETIR: é a tecla que acaba) (2.7: not the LIVE page's, key 0x80 + note: its pad ends them) */
                 roll_end(r);
     if (!ch)
         return;
@@ -3230,7 +3230,7 @@ static int32_t micro_units(const track_t *t, uint32_t abs, uint32_t slen)
  * skipped or played twice, whatever its neighbours' nudges (two that cross play in order, a block
  * apart), and a step nudged late past the next one's early nudge still plays first. Ratchets and
  * the recording stay on the grid (rec_target); seq_ratchets gets the time since the step fired. */
-static void seq_tick(track_t *t, uint32_t adv)
+POR_TECLA static void seq_tick(track_t *t, uint32_t adv)
 {
     uint32_t len = trk_len(t), into, slen, abs, idx, nabs, fire = 0;
     int32_t rel;
@@ -3700,7 +3700,8 @@ static void cala_block(uint32_t n)
 
 /* everything that happens between two rendered blocks: transport, input, the steps of every
  * track at the clock, the click, the rolls and the arps; then the clock moves on by n samples */
-static void events_block(uint32_t n)
+/* (1.0) o bloco em três funções: as duas primeiras são quase só avisos e mensagens, e ficam do menor tamanho (POR_TECLA) */
+POR_TECLA static uint32_t events_avisos(uint32_t n)       /* devolve quanto o relógio anda neste bloco */
 {
     uint32_t i, pr, adv;
     cala_block(n);
@@ -3868,6 +3869,10 @@ static void events_block(uint32_t n)
 #endif
     drum_audition_poll();                             /* (the editor's DRUM SYNTH page) */
     strum_block(n);                                   /* (voice.c: the strummed notes due) */
+    return adv;
+}
+POR_TECLA static void events_midi(void)
+{
     while (mi_r != mi_w) {                            /* USB-MIDI (and TRS) in */
         uint32_t pkt = midi_in_q[mi_r % MQ], st = (pkt >> 8) & 0xF0u, ch = (pkt >> 8) & 0x0Fu;
         uint32_t d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
@@ -3989,6 +3994,12 @@ static void events_block(uint32_t n)
                     }
         mi_pen[0] = mi_pen[1] = mi_pen[2] = mi_pen[3] = 0;
     }
+}
+static void events_block(uint32_t n)
+{
+    uint32_t i, adv = events_avisos(n);
+    if (mi_r != mi_w || midi_in_lost)
+        events_midi();
     for (i = 0; i < NTRK; i++)
         seq_tick(&trk[i], adv);
     click_tick();

@@ -1,8 +1,8 @@
 # RainFM
 
-A free, open firmware for the M-VAVE **FM-1** and **SMK-37 PRO**. Current version: **1.0**, based on **SLOOP 2.8.5**, with the screens in **English** or **Portuguese**.
+A free, open firmware for the M-VAVE **FM-1** and **SMK-37 PRO**. Current version: **1.1**, based on **SLOOP 2.8.5**, with the screens in **English** or **Portuguese**.
 
-- **Play the FM-1 in the browser, and install it over USB:** https://hericdk.github.io/RainFM/
+- **Play the FM-1 in the browser, and install on either device over USB:** https://hericdk.github.io/RainFM/
 - **How to use it:** [GUIDE.md](GUIDE.md). The SMK-37 PRO buttons in Portuguese: [GUIA-SMK-37-PRO.md](GUIA-SMK-37-PRO.md)
 - **Licence:** GPL-3.0-only, like SLOOP and Felucca
 
@@ -12,8 +12,8 @@ A free, open firmware for the M-VAVE **FM-1** and **SMK-37 PRO**. Current versio
 
 | Device | Screens in English | Screens in Portuguese |
 |---|---|---|
-| FM-1 | [`rainfm-1.0-fm1-en.fwsc`](release/rainfm-1.0-fm1-en.fwsc) | [`rainfm-1.0-fm1-pt.fwsc`](release/rainfm-1.0-fm1-pt.fwsc) |
-| SMK-37 PRO | [`rainfm-1.0-smk37-en.fwsc`](release/rainfm-1.0-smk37-en.fwsc) | [`rainfm-1.0-smk37-pt.fwsc`](release/rainfm-1.0-smk37-pt.fwsc) |
+| FM-1 | [`rainfm-1.1-fm1-en.fwsc`](release/rainfm-1.1-fm1-en.fwsc) | [`rainfm-1.1-fm1-pt.fwsc`](release/rainfm-1.1-fm1-pt.fwsc) |
+| SMK-37 PRO | [`rainfm-1.1-smk37-en.fwsc`](release/rainfm-1.1-smk37-en.fwsc) | [`rainfm-1.1-smk37-pt.fwsc`](release/rainfm-1.1-smk37-pt.fwsc) |
 
 The sounds and the songs are the same in both languages. **The files of the two devices are not interchangeable.**
 
@@ -21,71 +21,102 @@ The sounds and the songs are the same in both languages. **The files of the two 
 
 | File | On a real device |
 |---|---|
-| SMK-37 PRO, Portuguese | installed on one unit, on 2026-12-24. It started and kept the song. Not tested by hand yet |
+| SMK-37 PRO, Portuguese | installed on one unit, on 2026-12-24, coming from SLOOP PRO, with the terminal installer. Coming from its stock firmware has not been tested |
 | SMK-37 PRO, English | no, only on the computer |
 | FM-1, Portuguese and English | no, only on the computer. Version 0.5 was installed on one FM-1 |
 
+Installing from the web page has only been tested with simulated devices.
+
 Third-party firmware is **at your own risk, with no warranty**.
 
-## Install on the FM-1
+## Install
 
 1. Back up your music first, with the editor of the firmware that is on the device.
-2. Connect the FM-1 to the computer with a USB data cable, no hub.
-3. Open [the page](https://hericdk.github.io/RainFM/) in Chrome or Edge, pick the language of the screens, press **Install RainFM** and allow MIDI access.
+2. Connect the device to the computer with a USB data cable, no hub.
+3. Open [the page](https://hericdk.github.io/RainFM/) in Chrome or Edge and pick the language of the firmware.
+4. Press the button of your device, **FM-1** or **SMK-37 PRO**, and allow MIDI access.
 
-It takes about 2 minutes. Do not unplug or switch off while it writes: the screen may go black.
-
-Or from a terminal, on macOS, with this repository on your computer:
-
-```bash
-cd firmware && python3 tools/fm1_install.py ../release/rainfm-1.0-fm1-en.fwsc
-```
-
-The web page uses the same update process as the command-line tool, but it has not been tested on a real FM-1 yet.
+It takes about 2 minutes. Do not unplug or switch off while it writes: the screen may go black. Each button refuses the other device before sending anything.
 
 If something goes wrong:
 
-- **The cable came out while writing:** plug it back in and press Install again. It carries on.
+- **The cable came out while writing:** plug it back in and press the same button again. It carries on.
 - **It does not start properly:** switch off, hold **OCT−** alone, switch on, and install again.
-- **The screen says UNKNOWN CHIP** (CHIP DESCONHECIDO): do not install.
+- **The FM-1 says UNKNOWN CHIP** (CHIP DESCONHECIDO): do not install.
 
-## Install on the SMK-37 PRO
+### From a terminal, on macOS
 
-Only from a terminal, on macOS. The web page does not install on it. Connect only the SMK-37 PRO and run one line at a time:
+With this repository on your computer and only the device connected:
+
+```bash
+cd firmware
+python3 tools/fm1_install.py ../release/rainfm-1.1-fm1-en.fwsc
+```
+
+For the SMK-37 PRO, check the device, make a backup and install:
 
 ```bash
 cd firmware
 python3 tools/smk37_instala.py --info
 python3 tools/smk37_copia.py guardar
-python3 tools/smk37_instala.py ../release/rainfm-1.0-smk37-en.fwsc
+python3 tools/smk37_instala.py ../release/rainfm-1.1-smk37-en.fwsc
 ```
 
-The first command checks the device, the second makes a backup, the third installs. The programs refuse the wrong file or device before sending anything. Their messages are partly in Portuguese. More in [the guide](GUIDE.md#smk-37-pro).
+The messages of the SMK-37 PRO programs are partly in Portuguese. More in [the guide](GUIDE.md).
+
+## On the SMK-37 PRO, you choose what each control does
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="media/en/smk-controles.gif" width="100%" alt="The CONTROLS screen"><br>CONTROLS: pick a pad, a knob or a fader and change what it does</td>
-<td width="50%" valign="top"><img src="media/en/smk-toque.gif" width="100%" alt="The touch effects"><br>Hold FX: each key and each pad becomes an effect</td>
+<td width="50%" valign="top"><img src="media/en/smk-pads.gif" width="100%" alt="Editing the pads"><br><b>Pads:</b> 16 pads in 4 banks. Each one plays a note, a drum or an effect, changes the sound or mutes a track. Hold a pad and play a key to store a note</td>
+<td width="50%" valign="top"><img src="media/en/smk-rodas.gif" width="100%" alt="Editing the wheels"><br><b>Pitch and Mod:</b> pitch bend and vibrato, or other functions. Hold FX and move PITCH to turn on an effect</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="media/en/smk-knobs.gif" width="100%" alt="Editing knobs 5 to 8"><br><b>Knobs 5 to 8:</b> page, sound, track and volume, or what you use most</td>
+<td width="50%" valign="top"><img src="media/en/smk-faders.gif" width="100%" alt="Editing the faders"><br><b>Faders:</b> four volumes, or filter, delay and reverb</td>
 </tr>
 </table>
 
-## New in 1.0
+## The song maker
 
-- The SMK-37 PRO version, with pads, extra knobs, faders and wheels, and a screen to choose what each one does
-- Screens in English
-- Fixed: SPEECH could freeze the device when many letters were played very fast in ABC mode
+It runs on RainFM's own algorithm: bass, harmony, lead and drums, composed on the spot, in 45 styles. What you get are real notes on the four tracks, so you can change the sounds, play on top and keep going.
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="media/en/cria-toca.gif" width="100%" alt="The song maker playing"><br>HOME twice opens the song maker. PLAY twice plays the song</td>
+<td width="50%" valign="top"><img src="media/en/cria-estilo.gif" width="100%" alt="Picking a style"><br>Pick the style with SELECT</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="media/en/cria-outra.gif" width="100%" alt="Another song"><br>REC composes another song in the same style. Hold it to clear the track</td>
+<td width="50%" valign="top"><img src="media/en/cria-muda.gif" width="100%" alt="Knob 3"><br>KNOB 3 sets how much the song varies. On FOLLOW, it goes with your key</td>
+</tr>
+</table>
+
+## The manual is inside the device
+
+Hold **HOME** to open the menu (**PATCH** on the SMK-37 PRO). It opens on **HELP**: press OCT+ to go in, then press any button or turn any knob to see what it does.
+
+<img src="media/en/ajuda.gif" width="480" alt="The help screen">
+
+## New in 1.1
+
+- Song maker: a tap on REC composes another song, holding it clears the track. Leaving and coming back keeps the same song
+- KNOB 3 in words: NOTHING, LITTLE, MID, LOTS, ALL, and FOLLOW, where bass, chords and lead follow your keys
+- HELP covers every function
+- SPEECH: the vowels go in the order A E I O U
+- SMK-37 PRO: how hard the pads respond, a second bank of knobs and faders you can edit, and effects on the PITCH wheel with FX
 
 ## What is in it
 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="media/en/abertura.gif" width="100%" alt="abertura"><br>The opening changes every time you switch it on</td>
-<td width="33%" valign="top"><img src="media/en/criador.gif" width="100%" alt="criador"><br>The creator builds tunes in 45 styles</td>
+<td width="33%" valign="top"><img src="media/en/toque.gif" width="100%" alt="Touch effects"><br>Hold FX: each key becomes an effect</td>
 <td width="33%" valign="top"><img src="media/en/mesa.gif" width="100%" alt="mesa"><br>The mixer: it rains harder on the louder track</td>
 </tr>
 </table>
 
-Two sounds can share one track, one for each hand. To hear a finished tune: press HOME twice, then PLAY twice.
+Two sounds can share one track, one for each hand. 
 
 ## Each kind of sound has its own drawing
 
@@ -170,10 +201,10 @@ Hold FX and a key. The effect lasts while the key is down, on the whole song. Al
 All four files come from this one source. Built from it on 2026-12-24 (UTC), they are identical to the ones in `release/`; the build date is inside the file, so on another day the sha256 changes.
 
 ```
-c034d50f8de65b996ec2a1b7e6d697b4d1e03a3f7ac9a3cb532aef78986af409  rainfm-1.0-fm1-en.fwsc
-c8c48930ab4f5661076c6356e35dbe08450067009ae58f29bbc8f43b36783816  rainfm-1.0-fm1-pt.fwsc
-d8b41b3ea2e2cc7e273b6f4a13c0e764119b5978d65bd5808d413d66f62963f1  rainfm-1.0-smk37-en.fwsc
-e81cb5e9b2c531d0239c206d0b5932044603a80ccf344ac0b09132b9bb701b9e  rainfm-1.0-smk37-pt.fwsc
+0f31e1ccf84e707347e7650655022e41e19eaf24cc826a7b14344854d8c028dc  rainfm-1.1-fm1-en.fwsc
+437098f7145fa8bd9ebee606a632083194ddda406cebc96fc0ce187c62f1e562  rainfm-1.1-fm1-pt.fwsc
+c15adc2f269e6d11dc08b2d2abcf2c1db8b6632994f62fa1d7b1ff3f38fa769d  rainfm-1.1-smk37-en.fwsc
+5427e43b70e9b83a8f954a2b45cbcc483ec4b3d029f3c5fe54521dee18045d7d  rainfm-1.1-smk37-pt.fwsc
 ```
 
 ## Credits

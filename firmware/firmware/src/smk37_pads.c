@@ -173,6 +173,8 @@ static void smk_pad_toca(uint32_t p, uint32_t v)               /* v 0: soltou */
     smk_pad_seguros |= bit;
     smk_pad_aceso |= bit;
     smk_pad_ms = fm1_ms;
+    if (smk_ctl.igual)
+        v = 100;                                               /* FORÇA: NÃO */
     smk_pt[p].tipo = PT_VAZIO;
     smk_pt[p].ev = 0;
     smk_pt[p].trk = 0xFF;

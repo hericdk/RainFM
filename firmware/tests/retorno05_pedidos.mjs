@@ -274,7 +274,7 @@ const le2 = (r, k) => { try { return r.m.le(k); } catch (e) { return undefined; 
   r.faz('home'); r.ms(1800); diz(azuis(r) === '' && r.m.le('inicio') === 1, '  HOME sai'); }
 // ---- 30. o nome RainFM: no SOBRE e na abertura; nenhum CHUVAFM no que a tela escreve
 { const bin = fs.readFileSync(W).toString('latin1'), r = novo(W, 'home_', '900ms', '-home', 'select+5', 'k3+1', '400ms'), f = w => { const q = novo(w, 'home_', '900ms', '-home', 'select+5', 'k3+1', '400ms'); return [conta(q, 150, 20, 200, 44, AZ), trecho(q, 8, 46)]; };
-  diz(bin.includes('RainFM 1.0') && !bin.includes('RAINFM') && !bin.includes('CHUVAFM') && !bin.includes('chuvaFM 0.4') && r.m.le('menu') === 2, 'nome: "RainFM 1.0" no firmware, nenhum "RAINFM" nem "CHUVAFM"' + (TEM2A ? ` (na etapa 2a: ${fs.readFileSync(V2A).toString('latin1').includes('CHUVAFM') ? 'CHUVAFM e chuvaFM 0.4' : '?'})` : ''));
+  diz(bin.includes('RainFM 1.1') && !bin.includes('RAINFM') && !bin.includes('CHUVAFM') && !bin.includes('chuvaFM 0.4') && r.m.le('menu') === 2, 'nome: "RainFM 1.0" no firmware, nenhum "RAINFM" nem "CHUVAFM"' + (TEM2A ? ` (na etapa 2a: ${fs.readFileSync(V2A).toString('latin1').includes('CHUVAFM') ? 'CHUVAFM e chuvaFM 0.4' : '?'})` : ''));
   if (TEM2A) diz(f(W)[1] !== f(V2A)[1] && f(W)[0] > 30, '  o SOBRE desenha o nome novo (RainFM, com FM em azul), diferente do da etapa 2a'); }
 // ==================================================================== etapa 3 (2026-12-22): sons
 const V2B = AQUI + '/../_etapas/0.5-etapa2b/chuvafm-0.5-etapa2b.wasm', TEM2B = fs.existsSync(V2B), antes2b = (f, fmt) => TEM2B ? ' (na etapa 2b: ' + fmt(f(V2B)) + ')' : '';

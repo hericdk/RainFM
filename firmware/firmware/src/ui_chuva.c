@@ -444,6 +444,10 @@ UI_SMALL static void ch_recado(void)                      /* o recado curto do f
     tl_r(0, 0, 240, ui_dica ? 41 : 22, T_P);
     tl_r(0, ui_dica ? 41 : 22, 240, 1, T_CZ);
     tl_alto(ui.msg, 121, 4, T_B, 1);
+#if BOARD_SMK37
+    if (smk_aviso && smk_aviso < 3u)                 /* a barra da roda, no lugar da linha, com uma folga embaixo */
+        tl_r(0, 23, 240, 3, T_P), tl_r(smk_barra[0], 22, smk_barra[1], 2, T_A);
+#endif
     if (ui_dica)
         tl_alto(ui_dica, 121, 23, T_B, 1);
 }

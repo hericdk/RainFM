@@ -19,52 +19,57 @@
 <header class="topo">
   <h1>RainFM</h1>
   <p data-t="lead"></p>
-  <div class="lingua"><button type="button" data-lang="pt" lang="pt-BR">Português</button><button type="button" data-lang="en" lang="en">English</button></div>
+  <div class="canto"><a class="estrela" href="https://github.com/hericdk/RainFM" data-t-aria="estrela_"><span><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><b data-t="estrela"></b></span><i id="estrelas" hidden></i></a><div class="lingua"><button type="button" data-lang="pt" lang="pt-BR">Português</button><button type="button" data-lang="en" lang="en">English</button></div></div>
 </header>
 <main>
   <section class="palco">
     <div class="cena"><canvas id="chuva" aria-hidden="true"></canvas><div id="modelo" role="group"></div><button id="liga" class="azul" type="button"></button></div>
-    <p class="forte" data-t="comece"></p>
-    <p data-t="como"></p>
-    <p data-t="nada"></p>
   </section>
-  <aside class="lado">
+  <aside class="lado" id="instalar">
     <h2 data-t="inst"></h2>
-    <ol><li data-t="p1"></li><li data-t="p2"></li><li data-t="p3"></li></ol>
-    <fieldset class="idioma"><legend data-t="telas_em"></legend><label><input type="radio" name="fw" value="pt"> <span lang="pt-BR">Português</span></label><label><input type="radio" name="fw" value="en"> <span lang="en">English</span></label></fieldset>
-    <button id="instalar" class="azul" type="button" data-t="botao"></button>
+    <fieldset class="troca"><legend data-t="telas_em"></legend><label><input type="radio" name="fw" value="pt"><span lang="pt-BR">Português</span></label><label><input type="radio" name="fw" value="en"><span lang="en">English</span></label></fieldset>
+    <div class="dois">
+      <div><button class="azul" type="button" data-ap="fm1" aria-describedby="nota-fm1"><small data-t="botao"></small> FM-1</button><p id="nota-fm1"><b class="fw"></b><span data-t="chip"></span></p></div>
+      <div><button class="azul" type="button" data-ap="smk37" aria-describedby="nota-smk"><small data-t="botao"></small> SMK-37 PRO</button><p id="nota-smk"><b class="fw"></b></p></div>
+    </div>
     <progress id="barra" max="100" value="0" hidden></progress>
     <p id="estado" class="forte" role="status"></p>
-    <p data-t="cabo"></p>
-    <p class="links"><a id="baixar" href="release/rainfm-1.0-fm1-en.fwsc" download data-t="baixar"></a><a href="#smk37" data-t="tem_smk"></a><a href="https://github.com/hericdk/RainFM" data-t="codigo"></a></p>
-    <p class="risco" data-t="risco"></p>
-    <details><summary data-t="antes"></summary><ul><li data-t="a1"></li><li data-t="a2"></li><li data-t="a3"></li></ul></details>
-    <details><summary data-t="erro"></summary><ul><li data-t="e1"></li><li data-t="e2"></li><li data-t="e3"></li></ul></details>
-    <details><summary data-t="volta"></summary><ul><li><span data-t="v1"></span> <a href="https://isod89.github.io/sloop-fm1/">Sloop</a>. <span data-t="v1b"></span></li><li><span data-t="v2"></span> <a href="https://www.m-vave.com/download">M-VAVE</a>, <span data-t="v2b"></span></li></ul></details>
-    <details id="detalhe" hidden><summary data-t="registro"></summary><pre id="registro"></pre></details>
-  </aside>
-  <section class="smk" id="smk37">
-    <div>
-      <h2 data-t="smk"></h2>
-      <p data-t="smk1"></p>
-      <ul><li data-t="smk2"></li><li data-t="smk3"></li><li data-t="smk4"></li></ul>
-      <p class="links"><a href="release/rainfm-1.0-smk37-pt.fwsc" download data-t="smk_pt"></a><a href="release/rainfm-1.0-smk37-en.fwsc" download data-t="smk_en"></a></p>
-      <p class="risco" data-t="smk_risco"></p>
-      <h3 data-t="smk_inst"></h3>
-      <ol><li><span data-t="smk_a"></span> <a href="https://github.com/hericdk/RainFM/archive/refs/heads/main.zip" data-t="smk_zip"></a></li><li data-t="smk_b"></li><li><span data-t="smk_c"></span><pre id="cmd" tabindex="0"></pre></li></ol>
-      <p data-t="smk_d"></p>
-      <p><a id="mapa" href="https://github.com/hericdk/RainFM/blob/main/GUIDE.md#smk-37-pro" data-t="smk_mapa"></a></p>
+    <p data-t="passo"></p>
+    <div class="dobras">
+      <details><summary data-t="antes"></summary><ul><li data-t="a1"></li><li data-t="a2"></li><li data-t="a3"></li></ul></details>
+      <details><summary data-t="erro"></summary><ul><li data-t="e1"></li><li data-t="e2"></li><li data-t="e3"></li></ul></details>
+      <details><summary data-t="volta"></summary><ul><li><span data-t="v1"></span> <a href="https://isod89.github.io/sloop-fm1/">Sloop</a>. <span data-t="v1b"></span></li><li><span data-t="v2"></span> <a href="https://www.m-vave.com/download">M-VAVE</a>, <span data-t="v2b"></span></li></ul></details>
+      <details id="detalhe" hidden><summary data-t="registro"></summary><pre id="registro"></pre></details>
     </div>
-    <div class="grade g2">
-      <figure><picture data-g="smk-controles"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_smk-controles"></figcaption></figure>
-      <figure><picture data-g="smk-toque"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_smk-toque"></figcaption></figure>
+    <p class="links"><span data-t="baixar"></span> <a data-baixa="fm1" download>FM-1</a> <a data-baixa="smk37" download>SMK-37 PRO</a></p>
+  </aside>
+  <section class="faixa" id="smk37">
+    <h2 data-t="smk"></h2>
+    <div class="par">
+      <div class="grande"><picture data-g="smk-pads"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><h3 data-t="pads"></h3><p data-t="pads_"></p></div>
+      <div class="linhas">
+      <div class="linha"><picture data-g="smk-rodas"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><div><h3 data-t="rodas"></h3><p data-t="rodas_"></p></div></div>
+      <div class="linha"><picture data-g="smk-knobs"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><div><h3 data-t="knobs"></h3><p data-t="knobs_"></p></div></div>
+      <div class="linha"><picture data-g="smk-faders"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><div><h3 data-t="faders"></h3><p data-t="faders_"></p></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="faixa" id="criador">
+    <div class="par virada">
+      <div class="fala"><h2 data-t="cria"></h2><p data-t="cria1"></p><p data-t="cria2"></p><a class="azul" href="#modelo" data-t="cria_vai"></a></div>
+      <div class="grande"><picture data-g="cria-toca"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><p data-t="g_cria-toca"></p></div>
+    </div>
+    <div class="grade g3">
+      <figure><picture data-g="cria-estilo"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_cria-estilo"></figcaption></figure>
+      <figure><picture data-g="cria-outra"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_cria-outra"></figcaption></figure>
+      <figure><picture data-g="cria-muda"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_cria-muda"></figcaption></figure>
     </div>
   </section>
   <section class="telas">
     <h2 data-t="tem"></h2>
     <div class="grade g3">
       <figure><picture data-g="abertura"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_abertura"></figcaption></figure>
-      <figure><picture data-g="criador"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_criador"></figcaption></figure>
+      <figure><picture data-g="toque"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_toque"></figcaption></figure>
       <figure><picture data-g="mesa"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><figcaption data-t="g_mesa"></figcaption></figure>
     </div>
     <h2 data-t="sons"></h2>
@@ -118,6 +123,14 @@
       <div><dt data-t="tn19"></dt><dd data-t="td19"></dd></div>
       <div><dt data-t="tn20"></dt><dd data-t="td20"></dd></div>
     </dl>
+  </section>
+  <section class="faixa" id="ajuda">
+    <div class="par virada">
+      <div class="fala"><h2 data-t="aju"></h2><p data-t="aju1"></p>
+        <div class="linha"><picture data-g="menu"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><div><h3 data-t="menu"></h3><p data-t="menu_"></p></div></div>
+      </div>
+      <div class="grande"><picture data-g="ajuda"><source media="(prefers-reduced-motion: reduce)"><img width="240" height="240" alt="" loading="lazy"></picture><p data-t="g_ajuda"></p></div>
+    </div>
   </section>
 </main>
 <footer>
