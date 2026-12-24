@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RainFM · firmware for the M-VAVE FM-1</title>
+<meta name="description" content="A free, open firmware for the M-VAVE FM-1. Play it in the browser and install it over USB.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://hericdk.github.io/RainFM/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RainFM · firmware for the M-VAVE FM-1">
+<meta property="og:description" content="Play it in the browser and install it over USB.">
+<meta property="og:url" content="https://hericdk.github.io/RainFM/">
+<meta property="og:image" content="https://hericdk.github.io/RainFM/media/abertura.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h16v16H0z'/%3E%3Cg fill='%23fff'%3E%3Cpath d='M4 2h1v4H4zM10 1h1v4h-1zM7 7h1v4H7zM13 8h1v4h-1zM2 10h1v4H2z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="topo">
+  <h1>RainFM</h1>
+  <p data-t="lead"></p>
+  <div class="lingua"><button type="button" data-lang="pt" lang="pt-BR">Português</button><button type="button" data-lang="en" lang="en">English</button></div>
+</header>
+<main>
+  <section class="palco">
+    <div class="cena"><canvas id="chuva" aria-hidden="true"></canvas><div id="modelo" role="group"></div><button id="liga" class="azul" type="button"></button></div>
+    <p class="forte" data-t="comece"></p>
+    <p data-t="como"></p>
+    <p data-t="nada"></p>
+  </section>
+  <aside class="lado">
+    <h2 data-t="inst"></h2>
+    <ol><li data-t="p1"></li><li data-t="p2"></li><li data-t="p3"></li></ol>
+    <button id="instalar" class="azul" type="button" data-t="botao"></button>
+    <progress id="barra" max="100" value="0" hidden></progress>
+    <p id="estado" class="forte" role="status"></p>
+    <p data-t="cabo"></p>
+    <p class="links"><a href="release/rainfm-0.5.fwsc" download data-t="baixar"></a><a href="https://github.com/hericdk/RainFM" data-t="codigo"></a></p>
+    <p class="risco" data-t="risco"></p>
+    <details><summary data-t="antes"></summary><ul><li data-t="a1"></li><li data-t="a2"></li><li data-t="a3"></li></ul></details>
+    <details><summary data-t="erro"></summary><ul><li data-t="e1"></li><li data-t="e2"></li><li data-t="e3"></li></ul></details>
+    <details><summary data-t="volta"></summary><ul><li><span data-t="v1"></span> <a href="https://isod89.github.io/sloop-fm1/">Sloop</a>. <span data-t="v1b"></span></li><li><span data-t="v2"></span> <a href="https://www.m-vave.com/download">M-VAVE</a>, <span data-t="v2b"></span></li></ul></details>
+    <details id="detalhe" hidden><summary data-t="registro"></summary><pre id="registro"></pre></details>
+  </aside>
+  <section class="telas">
+    <h2 data-t="tem"></h2>
+    <div class="grade">
+      <figure><img src="media/abertura.png" width="480" height="480" alt="" loading="lazy"><figcaption data-t="t0"></figcaption></figure>
+      <figure><img src="media/sons.png" width="480" height="480" alt="" loading="lazy"><figcaption data-t="t1"></figcaption></figure>
+      <figure><img src="media/criador.png" width="480" height="480" alt="" loading="lazy"><figcaption data-t="t2"></figcaption></figure>
+      <figure><img src="media/mesa.png" width="480" height="480" alt="" loading="lazy"><figcaption data-t="t3"></figcaption></figure>
+      <figure><img src="media/orbita.png" width="480" height="480" alt="" loading="lazy"><figcaption data-t="t4"></figcaption></figure>
+      <figure><img src="media/eclipse.png" width="480" height="480" alt="" loading="lazy"><figcaption data-t="t5"></figcaption></figure>
+    </div>
+  </section>
+</main>
+<footer>
+  <p><span data-t="cred"></span> <a href="https://github.com/hericdk">hericdk</a>. <span data-t="base"></span> <a href="https://github.com/isod89/sloop-fm1">Sloop</a>, <span data-t="de"></span> <a href="https://github.com/hugelton/Felucca">Felucca</a>, <span data-t="de2"></span></p>
+  <p data-t="gravs"></p>
+  <p data-t="marca"></p>
+</footer>
+<script src="sim/three-r128.min.js"></script>
+<script src="sim/modelo3d.js"></script>
+<script type="module" src="texto.js"></script>
+<script type="module" src="sim/sim.js"></script>
+<script type="module" src="install/install.js"></script>
+<script type="module" src="chuva.js"></script>
+</body>
+</html>
