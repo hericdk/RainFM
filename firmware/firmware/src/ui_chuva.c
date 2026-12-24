@@ -248,6 +248,13 @@ UI_SMALL static void rod_param(uint32_t k, const char *nome, const param_desc_t 
         str_cpy(b + n, un, sizeof b - n);
     if (d == &VOZ_D[1] && v == FALA_ABC)
         str_cpy(b, "ABC", sizeof b);
+#if CANTO
+    else if (d == &VOZ_D[1] && v >= FALA_CANTO) {
+        static const char J[7][9] = {"LALA", "CANÇÃO", "SOUL", "TRIBO", "RAP", "LATINO", "SOLTO"};
+        str_cpy(b, J[(v - FALA_CANTO) >> 3], sizeof b);
+        n = str_len(b), b[n] = ' ', b[n + 1u] = (char)('1' + (v & 7)), b[n + 2u] = 0;
+    }
+#endif
     else if (d == &VOZ_D[1] && v)                              /* a sílaba que LETRA prende */
         fala_texto(fala_silaba(TSOM->p, 0), b);
     else if ((d == &VOZ_D[1] || d == &VOZ_D[2]) && !v)
@@ -372,6 +379,7 @@ UI_SMALL static void ce_colunas(void)                    /* os quatro knobs como
 #include "desenhos12.h"
 #undef TSEL                      /* (0.5) as telas dos motores desenham o som que a página edita: na faixa dividida, o do lado escolhido */
 #define TSEL TSOM
+static uint8_t tc_voz;                                                         /* mt_le e dn_rosto: a faixa que canta, na janela do criador */
 #include "telas_motor.c"
 #undef TSEL
 #define TSEL (&trk[song.sel])

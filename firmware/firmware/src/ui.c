@@ -3,7 +3,7 @@
 /* Felucca user interface. Four columns map to KNOB 1..4. Rendering is lazy:
  * every element remembers what it last drew and is redrawn only on change. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "RainFM 1.1"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
+#define FELUCCA_VERSION "RainFM 1.2"   /* RainFM (chuvaFM até a 0.4): o Sloop 2.8.5 (sobre o Felucca) com outras telas, sons e o criador de músicas.
                                         * O menu SOBRE mostra o que vem depois do nome (telas_ritmo.c ri_sobre: + 7) */
 #endif
 static void project_save(uint32_t slot);

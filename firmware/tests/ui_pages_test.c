@@ -178,7 +178,7 @@ int main(int argc, char **argv)
             for (k = 0; k < ENGINES[e]->npresets; k++) {
                 for (hits = 0, n = 0; n < NBANK; n++)
                     hits += BANK[n].e == e && bank_pi[n] == k;
-                if ((e == 6u && k == 8u) /* (0.5, etapa 12) o lugar do ACORDEAO: abre a SANFONA */ || str_eq(ENGINES[e]->presets[k].name, "VIOLAO ACO") || strstr("|SEM SCRATCH|NZ ARCADE|NZ METAL|HISS|NZ SNARE|BITCRUSH|", ENGINES[e]->presets[k].name)) {   /* (chuvaFM 0.5) the
+                if ((e == 6u && k == 8u) /* (0.5, etapa 12) o lugar do ACORDEAO: abre a SANFONA */ || str_eq(ENGINES[e]->presets[k].name, "VIOLAO ACO") || str_eq(ENGINES[e]->presets[k].name, "CANTAR") /* (1.2) só a criação CANTAR usa */ || strstr("|SEM SCRATCH|NZ ARCADE|NZ METAL|HISS|NZ SNARE|BITCRUSH|", ENGINES[e]->presets[k].name)) {   /* (chuvaFM 0.5) the
                                                                               * places of the sounds that left: kept so that stored
                                                                               * numbers do not move, in no list */
                     if (hits) {

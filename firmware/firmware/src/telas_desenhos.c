@@ -379,6 +379,8 @@ MT_FN void dn_rosto(void)
     DN_B = 171;
     if (mt.p[P_E0] < 0)                                         /* a FALA: um pouco menor e mais alto, para a legenda caber embaixo */
         DN_S = DN_S * 13 >> 4, DN_B = 143;
+    if (tc_voz)                                                 /* no criador: a janela da chuva */
+        DN_S = mt.p[P_FTYPE] ? 144 : 90, DN_B = 107;
     /* a vogal de agora: de VOGAL a VOGAL2 no TEMPO, desde o começo da nota; SORTEIO puxa */
     if (nv && k)
         u = clamp((int32_t)((mt.id > 15000u ? 15000u : mt.id) * 4096u / ((16u + (k & 15u)) << (k >> 4))), 0, 256);

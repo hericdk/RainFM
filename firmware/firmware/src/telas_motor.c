@@ -197,7 +197,7 @@ MT_FN void fala_nota(const int16_t *p, uint32_t n)
 MT_FN void mt_le(void)
 {
     static uint8_t abc_n;
-    const track_t *t = TSEL;
+    const track_t *t = tc_voz ? &trk[2] : TSEL;
     const int abc = abc_ligado(t);
     uint32_t i, k, dt = ce.t - mt.t;
     mt.t = ce.t;

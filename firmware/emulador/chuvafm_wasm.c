@@ -319,3 +319,6 @@ static int ed_sng_erase(uint32_t sid) { (void)sid; return 0; }
 #if BOARD_SMK37
 #include "smk37_porta.c"
 #endif
+/* CANTAR: a ficha que o número sorteou (o índice do estilo) e os dois jeitos dela */
+WASM_EXPORT("emu_cri_base") int32_t emu_cri_base(void) { return cri_estado.ligado ? (int32_t)(cri.f - CRI_F) : -1; }
+WASM_EXPORT("emu_cri_jeito") int32_t emu_cri_jeito(void) { return cri.jeito; }

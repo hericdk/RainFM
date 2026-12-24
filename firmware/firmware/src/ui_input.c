@@ -659,9 +659,13 @@ UI_SMALL __attribute__((noinline)) static void edit_param(uint32_t slot, int32_t
     v = d->names == ESYNC_NAMES || d->names == N_IBITS || d->names == N_IRATE ? names_turn(d, *vp, steps)   /* (a name a detent) */
                                     : clamp(*vp + accel(EN_K1 + slot, steps, d->names ? 0 : d->max - d->min), d->min, d->max);
     if (d == &VOZ_D[1]) {                                 /* LETRA: TECLA, ABC (o 71), e as sílabas prontas */
-        v = *vp == FALA_ABC ? 1 : *vp + (*vp > 0);
-        v = clamp(v + accel(EN_K1 + slot, steps, d->max), 0, FALA_ABC);
-        v = v == 1 ? FALA_ABC : v - (v > 0);
+        if (*vp > FALA_ABC)                               /* (a criação CANTAR: os jeitos dela; na FALA não aparecem) */
+            v = clamp(*vp + steps, FALA_CANTO, 127);
+        else {
+            v = *vp == FALA_ABC ? 1 : *vp + (*vp > 0);
+            v = clamp(v + accel(EN_K1 + slot, steps, FALA_ABC), 0, FALA_ABC);
+            v = v == 1 ? FALA_ABC : v - (v > 0);
+        }
     }
     if (d->names == N_CD_INST)                            /* (0.5) os violões: NYLON, STEEL e MINI, o tipo 7 */
         v = clamp((*vp > 2 ? 2 : *vp) + steps, 0, 2), v = v > 1 ? 7 : v;

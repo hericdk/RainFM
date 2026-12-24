@@ -78,7 +78,7 @@ static struct cri_s {
     uint16_t escrita, volta, ideia[4], arc; /* arc: a volta para a energia, a quebra, a virada e a harmonia; com NADA e POUCO ela fica para trás */
     uint8_t n, comp;                       /* passos da volta e do compasso: 64 e 16, ou 56 e 14 */
     uint8_t pos, resto, tocava, des_ok;
-    uint8_t tom, esc, preso, ac, gira, arco, comeco, cedo, dens, ordem, parte, secao;
+    uint8_t tom, esc, preso, ac, gira, arco, comeco, cedo, dens, ordem, parte, secao, jeito;                 /* (jeito: os dois modos de cantar do estilo sorteado) */
     int8_t alto;
     uint8_t progs[2][8];                   /* duas harmonias, um grau por meio compasso; + 8: com a sétima maior */
     uint8_t som[3], ref[4];                /* CRI_SOM[] (255: fora da tabela) e o lugar na lista do estilo */
@@ -177,6 +177,11 @@ CRI const uint8_t *cri_som_ref(uint32_t t, uint32_t k, uint32_t *n)             
 CRI uint32_t cri_cor(uint32_t s) { return s < CRI_NSOM ? CRI_SOM[s] >> 10 & 15u : 0u; }      /* a ordem está em gen_estilos.mjs CORES: apscovfnmb */
 CRI int cri_lento(uint32_t t) { uint32_t c = cri_cor(cri.som[t]); return t && (c == 5u || c == 7u); }   /* voz e cama demoram a nascer: nota picada some */
 
+#if CANTO
+CRI __attribute__((noinline)) int cri_canta(uint32_t t) { return t < NPART && trk[t].eng_req == 5u && trk[t].p[P_E0] < 0 && trk[t].p[P_E1] >= FALA_CANTO; }
+#else
+#define cri_canta(t) 0
+#endif
 /* ---- notas e escalas */
 #define CP(n) ((uint32_t)(n) % 12u)
 #define TEM(m, n) ((m) >> CP(n) & 1u)
@@ -344,12 +349,35 @@ CRI void cri_vozes(uint8_t *r, const uint8_t *pcs, uint32_t n, const uint8_t *an
         r[j] = x;
     }
 }
+#if CANTO
+/* outra letra; com jeito, também outro modo de cantar: o jeito das sílabas, a boca, o ar, a consoante, com coro ou sozinho */
+CRI void cri_canta_muda(uint32_t t, uint32_t jeito)
+{
+    int16_t *p = trk[t].p;
+    uint32_t x = cri_sorte(cri.semF[t], 4000u + cri.escrita), j = (uint32_t)(p[P_E1] - FALA_CANTO) >> 3;
+    if (!cri_canta(t) || cri_estado.trava >> t & 1u)
+        return;
+    if (jeito) {
+        j = cri.jeito >> (x & 8u ? 4 : 0) & 15u;                                /* (um dos dois que combinam com o estilo sorteado) */
+        p[P_E3] = (int16_t)((int32_t)(x >> 6 & 7u) - 3);
+        p[P_E5] = (int16_t)(6u + (x >> 9 & 31u));
+        p[P_E2] = (int16_t)(40u + (x >> 14 & 31u));
+        p[P_FTYPE] = x >> 19 & 1u ? 96 : 0;
+    }
+    p[P_E1] = (int16_t)(FALA_CANTO + j * 8u + (x & 7u));
+}
+#else
+#define cri_canta_muda(t, j) ((void)0)
+#endif
 /* os sons gravados e os instrumentos de verdade têm uma região boa: quantas oitavas mover o centro */
 CRI int32_t cri_centro(uint32_t t)
 {
     int32_t c = CF->reg[t], f = t == 1u ? 9 : 8, a, b;
     if (t == 1u)
         c += cri.alto;
+    if (cri_canta(t))                                                           /* a voz: de sol 3 a mi 5 */
+        while (c > 69)
+            c -= 12;
     if (cri.som[t] < CRI_NREG) {
         a = CRI_REG[cri.som[t]][0];
         b = CRI_REG[cri.som[t]][1];
@@ -675,6 +703,19 @@ CRI void cri_des_bateria(void)
         cri_linha(0, p[(y >> 20) % n], 16);
     }
 }
+#if CANTO
+/* a melodia de quem canta: colcheias de um ritmo do compasso, A A B A como a letra, em passos pequenos; respira no fim de cada dois compassos */
+CRI void cri_des_canto(void)
+{
+    static const uint8_t RIT[8] = {0x55, 0x35, 0x6D, 0x2D, 0x17, 0x5B, 0x37, 0x49};                /* bit 0: a primeira colcheia */
+    static const int8_t GR[8] = {0, 1, 2, 0, -1, 2, 1, 3};
+    uint32_t i, x = cri_sorte(cri.semF[2], 4100u + cri.ideia[2]);
+    for (i = 0; i < CV; i++) {
+        uint32_t c = i / CB, k = i % CB, b = c == 2u, m = RIT[x >> (b ? 3 : 0) & 7u];
+        cri.des[2][i] = (uint8_t)(c & 1u && k > 13u ? SO_VAZIO : !(k & 1u) && m >> (k >> 1) & 1u ? SO_ZERO + GR[(x >> (b ? 9 : 6)) + (k >> 1) * (1u + (x >> 12 & 1u) * 2u) & 7u] : SO_SEGURA);
+    }
+}
+#endif
 CRI void cri_desenha(uint32_t t)
 {
     if (cri_estado.trava & cri.des_ok & 1u << t)
@@ -685,7 +726,16 @@ CRI void cri_desenha(uint32_t t)
     else if (t == 1u)
         cri_des_acorde();
     else if (t == 2u)
+#if CANTO
+    {
+        if (cri_canta(2))
+            cri_des_canto();
+        else
+            cri_des_solo();
+    }
+#else
         cri_des_solo();
+#endif
     else
         cri_des_bateria();
 }
@@ -842,7 +892,7 @@ CRI void cri_solo(step_t *b, uint32_t i, uint32_t ate)
     uint32_t casa = cri_casa(), j;
     int32_t alto = cri_centro(2);
     for (; i < ate; i++) {
-        uint32_t c = i / casa, ini = c * casa, q = d[i], ord = 0, resta = 0, dele = CRI_NUSR(c), forte, r, nivel = i & 3u ? LV_SOFT : LV_NORM;
+        uint32_t c = i / casa, ini = c * casa, q = d[i], ord = 0, resta = 0, dele = CRI_NUSR(c) | (uint32_t)cri_canta(2) << 8, forte, r, nivel = i & 3u ? LV_SOFT : LV_NORM;
         const cri_casa_t *k = &cri.casas[c];
         int32_t n;
         uint8_t nt;
@@ -853,7 +903,7 @@ CRI void cri_solo(step_t *b, uint32_t i, uint32_t ate)
                 else
                     resta++;
             }
-        if (dele && !(ord + resta) && i < ini + 3u)                             /* a nota da pessoa aparece sempre: se a frase cala nesta casa, entra no começo */
+        if ((uint8_t)dele && !(ord + resta) && i < ini + 3u)                             /* a nota da pessoa aparece sempre: se a frase cala nesta casa, entra no começo */
             q = i == ini ? SO_ZERO : SO_SEGURA;
         if (q == SO_VAZIO && i % CB && b[i - 1u].time != ST_REST && cri_lento(2)) {
             for (j = i - 1u; j % CB && d[j] < 2u; j--)
@@ -871,14 +921,14 @@ CRI void cri_solo(step_t *b, uint32_t i, uint32_t ate)
         }
         forte = !(i & 3u) || (i + 1u < CV && (i + 1u) % CB && d[i + 1u] == SO_SEGURA);
         r = cri_lugar(2, 3, cri.arc, i);
-        if (dele && ord < (dele < 2u ? dele : 2u)) {                            /* o que a pessoa tocou, na ordem em que ela tocou */
+        if ((uint8_t)dele && ord < ((uint8_t)dele < 2u ? (uint8_t)dele : 2u)) {                            /* o que a pessoa tocou, na ordem em que ela tocou */
             n = k->ancora + cri_perto(k->masc, cri.usr[c][ord]) - cri_perto(k->masc, cri.usr[c][0]);
             n = cri_oitava(CP(n + 120), alto + (ord ? 2 : 0));
             nivel = LV_NORM;
         } else {
             n = (int32_t)q - SO_ZERO;
             if (!forte && cri.arc) {
-                if (i / CB & 1u && r % 100u < 14u) {                            /* respira, só nas respostas e depois da primeira volta */
+                if (!dele && i / CB & 1u && r % 100u < 14u) {                            /* respira, só nas respostas e depois da primeira volta */
                     cri_poe(&b[i], ST_REST);
                     continue;
                 }
@@ -1107,7 +1157,8 @@ __attribute__((noinline)) CRI void cri_evolui(void)                             
         }
     }
     for (t = 0; t < NTRK; t++)
-        cri.ideia[t] = (uint16_t)(cri.ideia[t] + ((b & livre) >> t & 1u));
+        if ((b & livre) >> t & 1u)
+            cri.ideia[t]++, cri_canta_muda(t, v > VA_MEDIO);
     cri_prepara();
 }
 CRI void cri_completa(void)                                                     /* os dois passos que faltavam */
@@ -1564,8 +1615,26 @@ CRI int cri_comeca(uint32_t estilo, uint32_t sem)
     }
     if (!sem)
         sem = (fm1_ticks() ^ fm1_ms * 40503u) % 65535u + 1u;                    /* (curta, para caber na tela e dar para anotar) */
+    n = cri_estado.estilo;
     cri_estado.estilo = (uint8_t)(estilo % CRI_N);
-    cri.f = &CRI_F[cri_estado.estilo == CRI_ANIME && cri_sorte(sem, 912) & 1u ? CRI_N : cri_estado.estilo];      /* (o ANIME tem duas versões: a calma vem depois da lista) */
+    x = cri_estado.estilo;
+    if (x == CRI_VOZ) {                                                         /* CANTAR: o número escolhe em que estilo ela canta */
+        enum { LALA, CANCAO, SOUL, TRIBO, RAP, LATINO, SOLTO };                 /* (canta_silaba) */
+        static const uint8_t BASE[12][2] = {{CRI_HOUSE, SOUL | LALA << 4}, {CRI_BOSSA, LALA | CANCAO << 4}, {CRI_HIP_HOP, RAP | SOUL << 4}, {CRI_DNB, SOUL | TRIBO << 4},
+                                            {CRI_LOFI, SOUL | LALA << 4}, {CRI_SAMBA, TRIBO | LALA << 4}, {CRI_REGGAE, CANCAO | SOUL << 4}, {CRI_SYNTH_POP, SOLTO | CANCAO << 4},
+                                            {CRI_MPB, CANCAO | LALA << 4}, {CRI_DISCO, SOUL | LALA << 4}, {CRI_POP_ROCK, CANCAO | SOLTO << 4}, {CRI_REGGAETON, LATINO | RAP << 4}};
+        const uint8_t *q = BASE[cri_sorte(sem, 914) % 12u];
+        x = q[0];
+        cri.jeito = q[1];
+        if (!(tr & 4u) && !cri_canta(2)) {
+            set_engine_of(&trk[2], 5u);
+            fm1_irq_off();
+            apply_preset_to(&trk[2], 12u);
+            fm1_irq_on();
+        }
+    } else if (!(tr & 4u) && x != n && cri_canta(2))                        /* outro estilo: volta o solo dele */
+        trk[2].p[P_E1] = 0;
+    cri.f = &CRI_F[x == CRI_ANIME && cri_sorte(sem, 912) & 1u ? CRI_N - 1u : x];      /* (o ANIME tem duas versões: a calma vem depois da lista) */
     cri.comp = CF->marcas & CM_SETE ? 14u : 16u;
     cri.n = cri_estado.n = (uint8_t)(4u * CB);
     for (t = 0; t < NTRK; t++)
@@ -1668,7 +1737,10 @@ CRI int cri_comeca(uint32_t estilo, uint32_t sem)
                 cri.fx[t][3u - i] = (uint8_t)(x ? clamp((int32_t)(x + SO(920u + 2u * t + i) % 21u) - 10, 0, 110) : 0);
             }
             memcpy(cri.fx0[t], cri.fx[t], sizeof cri.fx[t]);
-            cri_poe_som(t);
+            if (cri_canta(t))                                                   /* quem canta segue cantando, com outra letra */
+                cri_canta_muda(t, 1), cri_acha(t), cri_veste(t, 0);
+            else
+                cri_poe_som(t);
         }
     if (!(tr & 8u)) {
         static const uint8_t MESA[] = {G_DUCK, G_DTIME, G_DFDBK, G_DRREV, G_DRDLY, G_TXSRC, G_TXLVL, G_DUST, G_FILT};
@@ -1718,6 +1790,7 @@ CRI void cri_outra(uint32_t t)
     if (t >= NTRK || !cri_estado.ligado)
         return;
     cri.semF[t] = cri_sorte(cri.semF[t], 2001);
+    cri_canta_muda(t, 1);
     cri_refaz(t);
     cri_esperando();
 }

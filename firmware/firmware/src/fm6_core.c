@@ -52,6 +52,7 @@ static __attribute__((minsize)) void fm6_exp2_faz(void)
     const uint32_t bh = 0x8016302Fu, bl = 0x17467628u;
     uint64_t x = 1ull << 62;
     uint32_t i;
+    seno_faz();
     for (i = 0; i < 1025u; i++) {
         uint32_t h = (uint32_t)(x >> 32), l = (uint32_t)x;
         FM6_EXP2[i] = (uint32_t)((x - (1ull << 62) + (1ull << 31)) >> 32);

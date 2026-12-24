@@ -384,6 +384,7 @@ TC void tc_batidas(int32_t *b)
         b[i] = (int32_t)(e * e / 255u);
     }
 }
+static void dn_rosto(void);
 TC void tc_chuva(uint32_t e, int32_t t, int32_t p)
 {
     int32_t i, j, x, y, a, g = t >> 8, b[4];
@@ -391,6 +392,18 @@ TC void tc_chuva(uint32_t e, int32_t t, int32_t p)
     for (i = 0; i < 3 && !song.playing; i++)                                    /* parada: um pulso no tempo, a metade do que é tocando */
         if (b[i] < p >> (i & 1))
             b[i] = p >> (i & 1);
+    if (e == 11u) {                                                             /* CANTAR: quem canta, e a letra embaixo */
+        tc_voz = 1;
+        mt_le();
+        if (cri_canta(2))
+            dn_rosto();
+        else
+            tc_gotas(40, 2, 6, 0, 0, 200, t);                                   /* (antes do PLAY: chuva) */
+        tc_voz = 0;
+        tl_r(0, 108, 240, TC_Y1 - 107, T_P);
+        fala_legenda(110, 2);
+        return;
+    }
     if (e < 4u) {
         uint32_t q = (tc.r - tc.r / 16u) >> (e == 2u);                          /* 240 por passo; LO-FI: tudo na metade da pressa */
         tc_trem(e, (int32_t)(q * 3u / 80u), (int32_t)(q % (e ? 7680u : 15360u)) - (e ? 0 : 7680), t, b[3]);
@@ -629,6 +642,8 @@ TC void tc_draw(void)
     char b[12];
     static const char *const VARIA[VA_N] = {"NADA", "POUCO", "MÉDIO", "MUITO", "TUDO", "SEGUE"};
     const char *s = tc_cat(tc.estilo);
+    if (tc.estilo == CRI_VOZ && cri_estado.ligado && cri_estado.estilo == CRI_VOZ)      /* em que estilo ela canta */
+        s = cri_nome((uint32_t)(cri.f - CRI_F));
     tc.ult = ce.t;
     dt = dt > 60 ? 60 : dt;
     if (toca) {

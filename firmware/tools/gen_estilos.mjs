@@ -17,6 +17,8 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url)), RAIZ = path.resolve(A
 export const CATEGORIAS = [['NORDESTE', 'forro xote xaxado arrasta-pe piseiro maracatu frevo'], ['BAHIA', 'axe ijexa'], ['SAMBA', 'samba samba-enredo pagode'], ['BOSSA E MPB', 'bossa mpb'],
   ['SERTANEJO', 'sertanejo tecnobrega'], ['ROCK E POP', 'rock-br pop-rock math-rock k-pop'], ['RUA', 'funk hip-hop trap reggae'], ['LATINOS', 'reggaeton cumbia cumbia-colombiana salsa son'],
   ['ELETRÔNICOS', 'disco house deep-house dance progressive trance techno dubstep'], ['DRUM AND BASS', 'dnb liquid jungle'], ['CALMOS E ANOS 80', 'lofi anime city-pop synth-pop synthwave']];
+/* CANTAR, a última da lista (1.2): não tem ficha; cada número toca a de um dos outros estilos, com a voz no solo (criador.c, tela 11) */
+export const VOZ = ['VOZ', 'CANTAR'];
 export const LISTA = CATEGORIAS.flatMap(x => x[1].split(' '));
 /* As gravações "REAL" moram nos espaços USR, vazios num aparelho comum, e as "FINO" não cabem: no firmware valem os motores. */
 const TROCA_REAL = { SAX: 'SAX SOLO', TROMPETE: 'TROMPETE', CLARINETE: 'CLARINETE', VIOLONCELO: 'CELLO BOW' }, FORA = ['SAX TENOR', 'CLARINETE REAL', 'TROMPETE REAL', 'VIOLONCELOS', 'SAX FINO', 'CLARIN FINO', 'TROMP FINO', 'CELOS FINO'];
@@ -91,13 +93,15 @@ ${Object.values(MOTOR).map(m => `#ifdef ENGI_${m}\n#define CRI_${m}(p, m2, p2) E
 #endif
 #define CRI_S(...) CRI_S_(__VA_ARGS__)
 #define CRI_S_(motor, preset, cor, oitava) (uint16_t)((motor) | (preset) << 5 | (cor) << 10 | (oitava) << 14)
-#define CRI_N ${NV}u
+#define CRI_N ${NV + 1}u
+#define CRI_VOZ ${NV}u                       /* CANTAR: a base é a de outro estilo, e o solo é a voz */
 enum { ${EST.map(x => 'CRI_' + x.e.id.toUpperCase().replace(/-/g, '_')).join(', ')} };
 static const char CRI_NOME[] =            /* um atrás do outro */
-${quebra(nomesE.map(n => `"${n}\\0"`), 8).replace(/, /g, ' ').replace(/,\n/g, '\n').trimEnd()};
-static const uint8_t CRI_CHUVA[CRI_N] = {${lista.slice(0, NV).map(id => { const k = TELAS.findIndex(l => l.includes(id)); quer(k >= 0, id + ': sem tela'); return k; }).join(', ')}};   /* o desenho de fundo da tela */
+${quebra([...nomesE, VOZ[1]].map(n => `"${n}\\0"`), 8).replace(/, /g, ' ').replace(/,\n/g, '\n').trimEnd()};
+static const uint8_t CRI_CHUVA[CRI_N] = {${lista.slice(0, NV).map(id => { const k = TELAS.findIndex(l => l.includes(id)); quer(k >= 0, id + ': sem tela'); return k; }).join(', ')}, 11};   /* o desenho de fundo da tela */
 static const char CRI_CAT[] =             /* a vizinhança: o último estilo dela e o nome */
-${(() => { let n = 0; return CATEGORIAS.map(([nome, l]) => { n += l.split(' ').filter(x => lista.includes(x)).length; return `    "\\${n.toString(8)}" "${nome}\\0"`; }).join('\n'); })()};
+${(() => { let n = 0; return CATEGORIAS.map(([nome, l]) => { n += l.split(' ').filter(x => lista.includes(x)).length; return `    "\\${n.toString(8)}" "${nome}\\0"`; }).join('\n'); })()}
+    "\\${(NV + 1).toString(8)}" "${VOZ[0]}\\0";
 /* células de 4 passos: bateria, baixo, acorde, solo */
 enum { CRI_CB = ${base.bat}, CRI_CX = ${base.baixo}, CRI_CA = ${base.acorde}, CRI_CS = ${base.solo} };
 static const uint16_t CRI_CEL[${nb}] = {

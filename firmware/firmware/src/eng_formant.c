@@ -75,10 +75,39 @@ static const fala_t FALA_C[10] = {
     {{0, 0, 0}, 80, 0, 255, 0},       {{44, 60, 84}, 28, 0, 125, 66},    /* R (o sopro nos formantes da vogal), K */
     {{74, 100, 134}, 115, 0, 46, 60},  {{14, 28, 70}, 14, 0, 255, 24},   /* X, P */
 };
+/* o CANTO (LETRA 72 a 127, 7 jeitos de 8 letras): a nota é da melodia e a sílaba é do lugar no compasso. Tempo forte e fraco têm as suas; os quatro
+ * compassos são A A B A, então o refrão volta e a frase rima. Não guarda nada: a mesma letra diz sempre o mesmo */
+#ifndef CANTO
+#define CANTO 1
+#endif
+#define FALA_CANTO 72
+#if CANTO
+#define SI(c, v) ((c) * 8 + (v))
+static uint8_t canta_s[NTRK + 1], canta_n;
+POR_NOTA static __attribute__((noinline)) uint32_t canta_silaba(uint32_t letra, uint32_t passo)
+{
+    enum { X_, M, L, N, S, T, R, K, X, P, A = 0, E, I, O, U, AI, AU };
+    static const uint8_t JEITO[7][8] = {                /* quatro para o tempo forte, quatro para o fraco */
+        {SI(L, A), SI(N, A), SI(L, AI), SI(L, O), SI(L, A), SI(L, I), SI(N, A), SI(L, U)},          /* LA LA */
+        {SI(M, E), SI(S, O), SI(L, U), SI(M, AI), SI(X_, U), SI(N, A), SI(R, A), SI(T, I)},         /* CANÇÃO */
+        {SI(X_, O), SI(X_, AI), SI(X_, A), SI(N, O), SI(X_, O), SI(X_, U), SI(M, A), SI(X_, E)},    /* SOUL */
+        {SI(K, A), SI(M, A), SI(T, AU), SI(P, A), SI(K, I), SI(T, A), SI(N, A), SI(M, U)},          /* TRIBO */
+        {SI(T, A), SI(P, A), SI(K, A), SI(X, AU), SI(T, I), SI(K, I), SI(T, U), SI(P, E)},          /* RAP */
+        {SI(K, E), SI(T, U), SI(S, I), SI(L, O), SI(M, I), SI(R, A), SI(S, O), SI(T, E)},           /* LATINO */
+        {SI(X, U), SI(P, AI), SI(S, U), SI(R, O), SI(S, A), SI(M, I), SI(P, O), SI(L, E)}};         /* INVENTADO */
+    uint32_t q = passo & 15u, h = (letra * 0x9E3779B1u) ^ ((passo >> 4 & 3u) == 2u ? 0x5BD1u : 0u) ^ (q >> 1) * 0x6C8E9CF5u;
+    h ^= h >> 15, h *= 0x2C1B3C6Du, h ^= h >> 13;
+    return JEITO[(letra - FALA_CANTO) >> 3][(h & 3u) + (q & 3u ? 4u : 0u)];
+}
+#endif
 POR_NOTA static __attribute__((noinline)) uint32_t fala_silaba(const int16_t *p, uint32_t nota)     /* a consoante x 8 + a vogal (0 a 4 A E I O U, 5 AI, 6 AU) */
 {
     static const uint8_t VOG[12] = {0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6};
     uint32_t k = nota % 12u;
+#if CANTO
+    if (p[P_E1] >= FALA_CANTO)
+        return canta_s[(uint32_t)((const char *)p - (const char *)trk) / sizeof(track_t)];
+#endif
     if (p[P_E1])
         return (uint32_t)(p[P_E1] - 1) / 7u % 10u * 8u + (uint32_t)(p[P_E1] - 1) % 7u;
     if (nota == 66u)
@@ -300,6 +329,10 @@ POR_NOTA static void formant_note_on(track_t *t, voice_t *v)
     formant_nz ^= (int32_t)((uint32_t)formant_nz >> 17);
     formant_nz ^= formant_nz << 5;
     v->s[7] = (int32_t)(((uint32_t)formant_nz >> 25) << 25);   /* TALK starts over, random vowel kept */
+#if CANTO
+    if (t->p[P_E0] < 0 && t->p[P_E1] >= FALA_CANTO)
+        v->s[7] = (int32_t)((uint32_t)(canta_s[t - trk] = (uint8_t)canta_silaba((uint32_t)t->p[P_E1], song.playing ? t->seq_idx : (uint32_t)canta_n++ * 2u)) << 25);
+#endif
     if (!v->env && !v->env_out) {                       /* a fresh voice (not a retrigger): from rest */
         uint32_t i;
         v->ph[0] = 0;                                   /* the opening starts at zero: no click */
@@ -373,7 +406,7 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
             fa[j] = q ? q[j] * 512 : w->f[j], ba[j] = q ? 1300 * 16 : (75 + j * 40) * 16;
         f4 = q ? fa[2] : f4;
     } else if (p[P_E0] < 0) {                           /* a FALA: a consoante, e abre para a vogal */
-        uint32_t s = fala_silaba(p, v->note), cs = s >> 3;
+        uint32_t s = CANTO && p[P_E1] >= FALA_CANTO ? (uint32_t)v->s[7] >> 25 : fala_silaba(p, v->note), cs = s >> 3;
         const fala_t *q = &FALA_C[cs];
         int32_t ms = (int32_t)((((uint32_t)v->s[7] & 0xFFFFFu) * 93u) >> 12);
         if (((uint32_t)v->s[7] & 0xFFFFFu) < 0xFFF00u)
@@ -536,10 +569,13 @@ static const preset_t FORMANT_PRESETS[] = {
     /* a FALA (e[0] -1): e[1] a LETRA presa, 0 a de cada tecla; e[7] a altura fixa, 0 a da tecla */
     {"LA LA", {-1, 15, 64, 2, 60, 12, 66, 0}, {4, 80, 112, 60}, 0, 0, FX(0, 50, 14, 60)},
     {"FALA", {-1, 0, 64, 0, 74, 8, 70, 0}, {0, 80, 118, 36}, 0, 0, FX(0, 16, 6, 24)},
+#if CANTO
+    {"CANTAR", {-1, 72, 52, 1, 66, 10, 72, 0}, {2, 80, 116, 44}, 0, 1, FX(0, 20, 16, 40), XP(P_GLIDE + 1, 24, P_LD_PIT + 1, 3, P_LRATE + 1, 86, P_LFADE + 1, 66)},
+#endif
 };
 
 /* o que o knob percorre: VOGAL não chega à FALA; nela, LETRA e ALTURA (36 semitons + o valor) */
-static const param_desc_t VOZ_D[3] = {{"VOWL", F_INT, 0, 127, 0, 0, 0}, {"LETRA", F_INT, 0, FALA_ABC, 0, 0, 0}, {"ALTURA", F_NOTE, 0, 48, 0, 0, 0}};
+static const param_desc_t VOZ_D[3] = {{"VOWL", F_INT, 0, 127, 0, 0, 0}, {"LETRA", F_INT, 0, CANTO ? 127 : FALA_ABC, 0, 0, 0}, {"ALTURA", F_NOTE, 0, 48, 0, 0, 0}};
 static const param_desc_t *formant_desc(const track_t *t, uint32_t k)
 {
     return t->p[P_E0] >= 0 ? k ? 0 : &VOZ_D[0] : k == 1u ? &VOZ_D[1] : k == 7u ? &VOZ_D[2] : 0;

@@ -34,7 +34,8 @@
 #endif
 #define CRI_S(...) CRI_S_(__VA_ARGS__)
 #define CRI_S_(motor, preset, cor, oitava) (uint16_t)((motor) | (preset) << 5 | (cor) << 10 | (oitava) << 14)
-#define CRI_N 45u
+#define CRI_N 46u
+#define CRI_VOZ 45u                       /* CANTAR: a base é a de outro estilo, e o solo é a voz */
 enum { CRI_FORRO, CRI_XOTE, CRI_XAXADO, CRI_ARRASTA_PE, CRI_PISEIRO, CRI_MARACATU, CRI_FREVO, CRI_AXE, CRI_IJEXA, CRI_SAMBA, CRI_SAMBA_ENREDO, CRI_PAGODE, CRI_BOSSA, CRI_MPB, CRI_SERTANEJO, CRI_TECNOBREGA, CRI_ROCK_BR, CRI_POP_ROCK, CRI_MATH_ROCK, CRI_K_POP, CRI_FUNK, CRI_HIP_HOP, CRI_TRAP, CRI_REGGAE, CRI_REGGAETON, CRI_CUMBIA, CRI_CUMBIA_COLOMBIANA, CRI_SALSA, CRI_SON, CRI_DISCO, CRI_HOUSE, CRI_DEEP_HOUSE, CRI_DANCE, CRI_PROGRESSIVE, CRI_TRANCE, CRI_TECHNO, CRI_DUBSTEP, CRI_DNB, CRI_LIQUID, CRI_JUNGLE, CRI_LOFI, CRI_ANIME, CRI_CITY_POP, CRI_SYNTH_POP, CRI_SYNTHWAVE, CRI_ANIME_CALMA };
 static const char CRI_NOME[] =            /* um atrás do outro */
     "FORRÓ\0" "XOTE\0" "XAXADO\0" "ARRASTA-PÉ\0" "PISEIRO\0" "MARACATU\0" "FREVO\0" "AXÉ\0"
@@ -42,8 +43,8 @@ static const char CRI_NOME[] =            /* um atrás do outro */
     "ROCK BR\0" "POP ROCK\0" "MATH ROCK\0" "K-POP\0" "FUNK BR\0" "HIP-HOP\0" "TRAP\0" "REGGAE\0"
     "REGGAETON\0" "CUMBIA\0" "CUMBIA COL.\0" "SALSA\0" "SON CUBANO\0" "DISCO\0" "HOUSE\0" "DEEP HOUSE\0"
     "DANCE\0" "PROGRESSIVE\0" "TRANCE\0" "TECHNO\0" "DUBSTEP\0" "DRUM+BASS\0" "LIQUID DNB\0" "JUNGLE\0"
-    "LO-FI\0" "ANIME\0" "CITY POP\0" "SYNTH POP\0" "SYNTHWAVE\0";
-static const uint8_t CRI_CHUVA[CRI_N] = {7, 7, 7, 7, 7, 9, 9, 9, 6, 9, 9, 9, 6, 6, 7, 7, 10, 10, 10, 3, 8, 8, 8, 6, 6, 6, 6, 6, 6, 4, 10, 4, 4, 4, 4, 4, 4, 1, 1, 1, 2, 0, 3, 5, 5};   /* o desenho de fundo da tela */
+    "LO-FI\0" "ANIME\0" "CITY POP\0" "SYNTH POP\0" "SYNTHWAVE\0" "CANTAR\0";
+static const uint8_t CRI_CHUVA[CRI_N] = {7, 7, 7, 7, 7, 9, 9, 9, 6, 9, 9, 9, 6, 6, 7, 7, 10, 10, 10, 3, 8, 8, 8, 6, 6, 6, 6, 6, 6, 4, 10, 4, 4, 4, 4, 4, 4, 1, 1, 1, 2, 0, 3, 5, 5, 11};   /* o desenho de fundo da tela */
 static const char CRI_CAT[] =             /* a vizinhança: o último estilo dela e o nome */
     "\7" "NORDESTE\0"
     "\11" "BAHIA\0"
@@ -55,7 +56,8 @@ static const char CRI_CAT[] =             /* a vizinhança: o último estilo del
     "\35" "LATINOS\0"
     "\45" "ELETRÔNICOS\0"
     "\50" "DRUM AND BASS\0"
-    "\55" "CALMOS E ANOS 80\0";
+    "\55" "CALMOS E ANOS 80\0"
+    "\56" "VOZ\0";
 /* células de 4 passos: bateria, baixo, acorde, solo */
 enum { CRI_CB = 0, CRI_CX = 179, CRI_CA = 372, CRI_CS = 516 };
 static const uint16_t CRI_CEL[739] = {
