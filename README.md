@@ -6,7 +6,7 @@ A free, open firmware for the M-VAVE FM-1. Current version: **0.5**, based on **
 - **Firmware file:** [`release/rainfm-0.5.fwsc`](release/rainfm-0.5.fwsc)
 - **Licence:** GPL-3.0-only, like SLOOP and Felucca
 
-![RainFM's opening screen](media/abertura.png)
+![RainFM's opening screen](media/abertura.gif)
 
 ## Install
 
@@ -32,14 +32,58 @@ If something goes wrong:
 
 ## What is in it
 
-- 190 sounds, with drawings that answer the keys
-- A creator that builds tunes in 45 styles: forró, samba, house, drill and others
-- A mixer where it rains harder on the louder track
-- ÓRBITA, grains of the sound circling in a ring, and ECLIPSE, one effect for the whole song
-- Two sounds on one track, one for each hand
-- An opening that changes every time you switch it on
+| |  | |
+|:-:|:-:|:-:|
+|![abertura](media/abertura.gif)<br>The opening changes every time you switch it on|![criador](media/criador.gif)<br>The creator builds tunes in 45 styles|![mesa](media/mesa.gif)<br>The mixer: it rains harder on the louder track|
 
-To hear a finished tune: press HOME twice, then PLAY twice.
+Two sounds can share one track, one for each hand. To hear a finished tune: press HOME twice, then PLAY twice.
+
+## Each kind of sound has its own drawing
+
+There are 190 sounds. Here are eight, recorded from the real firmware. The voice says "chuva", Portuguese for rain: [hear it](https://hericdk.github.io/RainFM/#ouvir).
+
+| |  |  | |
+|:-:|:-:|:-:|:-:|
+|![voz](media/voz.gif)<br>FALA: spell on the keys and it says the word. Here, “chuva”, Portuguese for rain|![piano](media/piano.gif)<br>PIANO: the instrument, with the strings that sound|![violao](media/violao.gif)<br>VIOLAO: a guitar, each string shakes on its note|![sanfona](media/sanfona.gif)<br>SANF CHEIA: an accordion, the bellows open and close|
+|![lencol](media/lencol.gif)<br>808 BOOM: the sheet sinks where the bass lands|![areia](media/areia.gif)<br>STEEL PAN: sand on a plate, each note makes a figure|![globo](media/globo.gif)<br>WARM PAD: a globe that ripples|![mar](media/mar.gif)<br>OCEAN: the sea and the moon|
+
+## The effects
+
+Press FX to go from one screen to the next.
+
+| |  |  | |
+|:-:|:-:|:-:|:-:|
+|![vcf](media/vcf.gif)<br>VCF: the filter. Muffles, or takes out the bass|![dly](media/dly.gif)<br>DLY: an echo for the whole song, in time|![orbita](media/orbita.gif)<br>ÓRBITA: grains of the sound, circling. Styles: grain, mosaic, reverse and cloud|![eclipse](media/eclipse.gif)<br>ECLIPSE: old-record dust, a dip on every kick and a filter, on the whole song|
+|![efeitos](media/efeitos.gif)<br>EFEITOS: reverb, chorus, echo and drive for the track|![sala](media/sala.gif)<br>SALA E CORO: the size of the room and the swirl of the chorus|![pedal](media/pedal.gif)<br>PEDAL: soft, hard, fold, fuzz, crush, phaser, flanger or chorus|![mistura](media/mistura.gif)<br>MISTURA: how much of the pedal you hear|
+|![textura](media/textura.gif)<br>TEXTURA: a background of rain, wind, waves, vinyl, tape or radio|![fatiador](media/fatiador.gif)<br>FATIADOR: chops or stutters the sound in time|
+
+### 27 touch effects
+
+Hold FX and a key. The effect lasts while the key is down, on the whole song. Also with FX, OCT− throws everything into the reverb and OCT+ into the echo.
+
+| Key | What it does |
+|---|---|
+| **LOOP 4, 8, 16, 32, 8T** | repeat a piece, long to short |
+| **GAGUEJA** | stutter |
+| **AVESSO** | plays backwards |
+| **FREIO** | the tape stops |
+| **VOLTA** | rewinds |
+| **METADE** | half speed |
+| **GRAVES** | keeps only the lows |
+| **AGUDOS** | keeps only the highs |
+| **−GRAVE, −MÉDIO, −AGUDO** | cut the lows, mids or highs |
+| **RÁDIO** | an old telephone |
+| **8 BITS** | an old video game |
+| **LATA** | metallic, stepped |
+| **PICOTA** | a gate, in time |
+| **ECO** | repeats and fades |
+| **ONDULA** | wobbles the pitch |
+| **OCT+** | one octave up |
+| **FLANGER** | a plane flying by |
+| **LADOS** | moves side to side |
+| **CONGELA** | freezes a moment |
+| **MONO** | everything in the middle |
+| **SOME** | fades the music out |
 
 ## What is in this repository
 
