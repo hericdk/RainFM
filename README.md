@@ -27,6 +27,8 @@ The sounds and the songs are the same in both languages. **The files of the two 
 
 Installing from the web page has only been tested with simulated devices.
 
+The page counts visits and clicks with Google Analytics, without ads. It only stores cookies if you accept them.
+
 Third-party firmware is **at your own risk, with no warranty**.
 
 ## Install
@@ -120,7 +122,7 @@ Two sounds can share one track, one for each hand.
 
 ## Each kind of sound has its own drawing
 
-There are 190 sounds. Here are eight, recorded from the real firmware. The voice says "chuva", Portuguese for rain: [hear it](https://hericdk.github.io/RainFM/#ouvir).
+There are 190 sounds. Here are eight, recorded from the real firmware. The voice says "chuva", Portuguese for rain.
 
 <table>
 <tr>

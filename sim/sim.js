@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // RainFM in the browser: the real firmware (rainfm-pt.wasm, rainfm-en.wasm) behind a 3D FM-1. Nothing loads or sounds before a click.
-import { T, L, aoTrocar } from '../texto.js';
+import { T, L, aoTrocar, ga } from '../texto.js';
 const $ = s => document.querySelector(s), host = $('#modelo'), tela = document.createElement('div'), cv = document.createElement('canvas'), liga = $('#liga');
 cv.width = cv.height = 240; tela.className = 'tela'; tela.append(cv); const x = cv.getContext('2d'), img = x.createImageData(240, 240);
 const capa = new Image(); capa.onload = () => { if (!no) { x.imageSmoothingEnabled = false; x.drawImage(capa, 0, 0, 240, 240); M && M.acorda && M.acorda(); } }; capa.src = 'media/abertura.png';
@@ -28,7 +28,7 @@ function liga_() {
     const [bytes] = await Promise.all([fetch('sim/' + arq).then(r => { if (!r.ok) throw new Error(arq + ': HTTP ' + r.status); return r.arrayBuffer(); }), (async () => { for (const a of ['motor.js', 'worklet.js']) await ctx.audioWorklet.addModule('sim/' + a); })()]);
     no = new AudioWorkletNode(ctx, 'rainfm', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { bytes, seed: Math.random() * 2 ** 32 } });
     no.onprocessorerror = () => { liga.hidden = false; liga.disabled = true; liga.textContent = T('parou'); }; no.port.onmessage = e => chegou(e.data); no.connect(ctx.destination); await volta; if (l !== L()) return desliga();
-    liga.hidden = true; if (M.vivo) M.vivo(true); document.body.classList.add('ligado');
+    liga.hidden = true; if (M.vivo) M.vivo(true); ga('sim_power_on'); document.body.classList.add('ligado');
   })().catch(e => { ligando = null; no = null; liga.disabled = false; liga.hidden = false; liga.textContent = String(e.message || e); });
 }
 // ---- the controls as real buttons over the drawing (keyboard and screen readers); without WebGL they are the panel itself

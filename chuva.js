@@ -7,6 +7,3 @@ function pinta() { x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; for (const p o
 function anda(t) { if (!ve || calmo.matches || document.hidden) { ant = 0; return; } const d = ant ? Math.min(.05, (t - ant) / 1000) : 0; ant = t; g.forEach((p, i) => { p.y += p.v * d; if (p.y > H) g[i] = nova(-10); }); pinta(); requestAnimationFrame(anda); }
 const vai = () => { if (!ant) requestAnimationFrame(anda); };
 new ResizeObserver(mede).observe(c); new IntersectionObserver(e => { ve = e[0].isIntersecting; vai(); }).observe(c); document.addEventListener('visibilitychange', vai); calmo.addEventListener('change', vai);
-// the voice says "chuva": the sound and its picture start together
-const o = document.getElementById('ouvir'), im = o.parentNode.querySelector('img'), som = new Audio(); som.preload = 'none'; som.src = 'media/chuva.m4a';
-o.onclick = () => { som.currentTime = 0; som.play().then(() => { const u = im.src; im.src = ''; im.src = u; }).catch(() => {}); };
