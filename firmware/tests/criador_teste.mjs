@@ -39,7 +39,7 @@ ok(quebras > 1000, 'a quebra cala a bateria em parte das músicas');
 console.log(`1. estilos: ${LISTA.length} x ${SEM} sementes x ${VOLTAS * 4} compassos, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 
 e = liga();
-// ------------------------------------------------------------------ 2. travas, igual ao JS; VARIA em SEGUE: a harmonia vai atrás da tecla, no tom, da casa seguinte em diante
+// ------------------------------------------------------------------ 2. travas, igual ao JS; VARIA em JUNTO: a harmonia vai atrás da tecla, no tom, da casa seguinte em diante
 for (let k = 0; k < LISTA.length; k++) for (let s = 1; s <= 6; s++) {
   const g = comeca(k, s * 31), V = g.e.n;
   juntos(g, V * 7, u => { if (u === V * 2 + 20) { e.t_trava(s & 3); G.trava(g, s & 3, 1); } if (u === V * 5 + 30) { e.t_trava(s & 3); G.trava(g, s & 3, 0); } if (u % V === 10) iguais(g, LISTA[k] + ' passo ' + u); });
@@ -48,9 +48,9 @@ for (let k = 0; k < LISTA.length; k++) for (let s = 1; s <= 6; s++) {
   for (let k = 0; k < LISTA.length; k++) for (let s = 1; s <= 4; s++) {
     e = liga(); e.t_varia(5); e.t_comeca(k, s * 31); e.t_trava(s & 3); const V = e.t_le(14, 0), casa = e.t_le(17, 0), anda = ate => { do { e.t_anda(4); e.t_quadro(); } while (e.t_passo() < ate); };
     for (let n = 0; n < 12; n++) { anda(V + n * 13 + 5); const p = e.t_passo() % V, c = (Math.floor((p + 1) / casa) + 1) % (V / casa), a = [0, 1, 2, 3].map(bytes); e.t_nota(48 + (n * 7 + s) % 24, 1); e.t_nota(0, 0); const b = [0, 1, 2, 3].map(bytes);
-      ok(e.t_le(6, c) === 1, 'SEGUE: a nota entra na casa seguinte'); for (let t = 0; t < 4; t++) { let d = -1; for (let i = 0; i < V * TB && d < 0; i++) if (a[t][i] !== b[t][i]) d = i / TB | 0; if (t < 3 && t !== (s & 3) && c) { vezes++; mudou += d >= 0; } ok(d < 0 || t < 3 && t !== (s & 3) && d > p, 'SEGUE: só o que ainda vai tocar muda, nunca a travada nem a bateria'); } }
-    anda(V * 4 + 9); const m = e.t_le(11, 0); for (let t = 0; t < 3; t++) ok(notas(t, V).every(x => x >= 20 && x <= 108), 'SEGUE: nota no teclado'); ok(notas(1, V).length === 0 || m, 'SEGUE: escala'); e.t_varia(2); ok([...Array(8).keys()].every(c => !e.t_le(6, c)), 'sair de SEGUE solta a harmonia'); ok(!(e.t_sua() & ~(1 << (s & 3))), 'SEGUE não toma a faixa');
-  } ok(mudou > vezes * .4, 'SEGUE: as faixas mudam'); console.log(`   SEGUE: ${mudou} de ${vezes} faixas mudaram na hora`); }
+      ok(e.t_le(6, c) === 1, 'JUNTO: a nota entra na casa seguinte'); for (let t = 0; t < 4; t++) { let d = -1; for (let i = 0; i < V * TB && d < 0; i++) if (a[t][i] !== b[t][i]) d = i / TB | 0; if (t < 3 && t !== (s & 3) && c) { vezes++; mudou += d >= 0; } ok(d < 0 || t < 3 && t !== (s & 3) && d > p, 'JUNTO: só o que ainda vai tocar muda, nunca a travada nem a bateria'); } }
+    anda(V * 4 + 9); const m = e.t_le(11, 0); for (let t = 0; t < 3; t++) ok(notas(t, V).every(x => x >= 20 && x <= 108), 'JUNTO: nota no teclado'); ok(notas(1, V).length === 0 || m, 'JUNTO: escala'); e.t_varia(2); ok([...Array(8).keys()].every(c => !e.t_le(6, c)), 'sair de JUNTO solta a harmonia'); ok(!(e.t_sua() & ~(1 << (s & 3))), 'JUNTO não toma a faixa');
+  } ok(mudou > vezes * .4, 'JUNTO: as faixas mudam'); console.log(`   JUNTO: ${mudou} de ${vezes} faixas mudaram na hora`); }
 { let q = 0; for (let k = 0; k < LISTA.length; k++) for (const niv of [0, 1, 3, 4]) { e = liga(); e.t_varia(niv); e.t_comeca(k, 500 + k * 7 + niv); e.t_trava(k & 3); const V = e.t_le(14, 0), casa = e.t_le(17, 0), preso = bytes(k & 3), som = [0, 1, 2].map(t => e.t_le(0, t) * 64 + e.t_le(1, t)) + '';
     for (let v = 1; v < 9; v++) { while (e.t_passo() < v * V + 6) { e.t_anda(4); e.t_quadro(); } ok(!Buffer.compare(preso, bytes(k & 3)), 'VARIA não mexe na faixa travada'); for (let t = 1; t < 3; t++) { const b = bytes(t); for (let i = 0; i < V; i++) if (b[i * TB + 5] === 0) for (let j = 0; j < b[i * TB + 4]; j++) { q++; ok(e.t_le(16, i / casa | 0) >> b[i * TB + j] % 12 & 1, 'VARIA: nota na escala da casa'); } } }
     ok(som === [0, 1, 2].map(t => e.t_le(0, t) * 64 + e.t_le(1, t)) + '', 'VARIA não troca o som sozinho'); } console.log(`   VARIA: ${q} notas conferidas na escala, com uma faixa travada`); }

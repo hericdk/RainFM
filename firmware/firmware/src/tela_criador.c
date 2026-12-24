@@ -6,7 +6,7 @@
  * A tecla soa na hora e fica, em azul, só na faixa escolhida (criador.c cri_m). Travada ou parada a música: só soa. Fechada e aberta de novo, a
  * música do criador é a mesma (cri_retoma). REC segurado limpa a faixa, como nas outras telas (ui_input.c holds_input), e ela fica da pessoa.
  *   SELECT estilo · PLAY começa / para · REC (solto) outra música · ALGORITHM faixa · PRESETS som dela · SEL (toque) trava · teclas: notas
- *   KNOB 1 número da música · 2 tom · 3 quanto ela muda sozinha, ou SEGUE as teclas · 4 andamento · EDIT + OCT- tira as suas notas da faixa; de novo, volta o que havia antes */
+ *   KNOB 1 número da música · 2 tom · 3 quanto ela muda sozinha, ou JUNTO com as teclas · 4 andamento · EDIT + OCT- tira as suas notas da faixa; de novo, volta o que havia antes */
 #ifndef FELUCCA_CRIADOR                         /* sem o motor (felucca.c): a tela não existe, e HOME abre os desenhos que dançam */
 static int tc_shown(void) { return 0; }
 static void tc_abre(void) { vis_open(); }
@@ -562,6 +562,8 @@ TC void tc_fino(const char *s, int32_t x, int32_t y, uint32_t c)             /* 
 TC int tc_dela(uint32_t t, uint32_t i, uint32_t nota)                           /* esta nota do passo i está aí porque a pessoa tocou? */
 {
     uint32_t j;
+    if (t < NPART && !(cri_estado.trava >> t & 1u) && cri.nusr[i / cri_casa()])       /* VARIA em JUNTO: a faixa responde à tecla nesta casa */
+        return 1;
     for (j = 0; j < cri_mn; j++)
         if (cri_m[j].lugar == (i | t << 6) && cri_m[j].nota + (t < NPART ? 12 * cri_estado.oit[t] : 0) == (int32_t)nota)
             return 1;
@@ -640,7 +642,7 @@ TC void tc_draw(void)
     uint32_t toca = song.playing != 0, beat, pos;
     int32_t t, base, dt = (int32_t)(ce.t - tc.ult);
     char b[12];
-    static const char *const VARIA[VA_N] = {"NADA", "POUCO", "MÉDIO", "MUITO", "TUDO", "SEGUE"};
+    static const char *const VARIA[VA_N] = {"NADA", "POUCO", "MÉDIO", "MUITO", "TUDO", "JUNTO"};
     const char *s = tc_cat(tc.estilo);
     if (tc.estilo == CRI_VOZ && cri_estado.ligado && cri_estado.estilo == CRI_VOZ)      /* em que estilo ela canta */
         s = cri_nome((uint32_t)(cri.f - CRI_F));

@@ -440,7 +440,7 @@ WASM_EXPORT("emu_le") int32_t emu_le(uint32_t i)
     }
 }
 /* um passo da faixa t. Faixa comum: q 0 nota 1, 1 quantas notas, 2 tempo (0 nota, 1 ligada, 2 pausa), 3 marcas, 4 repetições,
- * 5 empurrão, 6 condição, 7 forças. Bateria: q 0 os tambores (bits), 4 repetições do tambor 0 a 3, 5, 6, 7 iguais. q 8: a força (1 a 127) */
+ * 5 empurrão, 6 condição, 7 forças. Bateria: q 0 os tambores (bits), 4 repetições do tambor 0 a 3, 5, 6, 7 iguais. q 8: a força (1 a 127); 10 a 13: as quatro notas */
 WASM_EXPORT("emu_passo") int32_t emu_passo(uint32_t t, uint32_t i, uint32_t q)
 {
     const track_t *k = &trk[t % NTRK];
@@ -452,7 +452,7 @@ WASM_EXPORT("emu_passo") int32_t emu_passo(uint32_t t, uint32_t i, uint32_t q)
     if (is_drum(k))
         return q == 0u ? (int32_t)dstep_mask(&k->dstep[i]) : q == 4u ? k->dstep[i].rat[0] : q == 7u ? k->dstep[i].lvl[0] : 0;
     return q == 0u ? k->step[i].note[0] : q == 1u ? k->step[i].n : q == 2u ? k->step[i].time : q == 3u ? k->step[i].flags :
-           q == 4u ? k->step[i].rat : q == 7u ? k->step[i].lvl : q == 8u ? k->step[i].vel : 0;
+           q == 4u ? k->step[i].rat : q == 7u ? k->step[i].lvl : q == 8u ? k->step[i].vel : q >= 10u && q < 14u ? k->step[i].note[q - 10u] : 0;
 }
 WASM_EXPORT("emu_travas") int32_t emu_travas(uint32_t t)   /* quantas travas de parâmetro a faixa tem */
 {

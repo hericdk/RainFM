@@ -322,3 +322,5 @@ static int ed_sng_erase(uint32_t sid) { (void)sid; return 0; }
 /* CANTAR: a ficha que o número sorteou (o índice do estilo) e os dois jeitos dela */
 WASM_EXPORT("emu_cri_base") int32_t emu_cri_base(void) { return cri_estado.ligado ? (int32_t)(cri.f - CRI_F) : -1; }
 WASM_EXPORT("emu_cri_jeito") int32_t emu_cri_jeito(void) { return cri.jeito; }
+WASM_EXPORT("emu_cri_azul") int32_t emu_cri_azul(uint32_t t, uint32_t i, uint32_t nota) { return cri_estado.ligado && tc_dela(t, i, nota); }
+WASM_EXPORT("emu_cri_passo") int32_t emu_cri_passo(void) { return cri_estado.passo; }

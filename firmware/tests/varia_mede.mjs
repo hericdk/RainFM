@@ -8,7 +8,7 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 const op = (n, d) => (process.argv.find(a => a.startsWith('--' + n + '=')) || `--${n}=${d}`).slice(n.length + 3), R = path.resolve(op('raiz', path.join(path.dirname(fileURLToPath(import.meta.url)), '..'))), NIV = op('niveis', '0,1,2,3,4').split(',').map(Number), S = +op('sementes', 6), V = +op('voltas', 16);
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'varia-')), W = path.join(T, 't.wasm');
 execFileSync('/usr/bin/python3', ['-B', '-m', 'ziglang', 'cc', '--target=wasm32-freestanding', '-O2', '-s', '-fno-builtin', '-ffreestanding', '-nostdlib', '-w', '-DUI_SMALL=', '-Ibuild/gen', '-Ifirmware/src', '-Ifirmware/hal', '-Iemulador', '-Wl,--no-entry', '-Wl,--export-memory', '-Wl,-z,stack-size=1048576', '-Wl,--global-base=1048576', '-o', W, 'tests/criador_teste.c'], { cwd: R, stdio: 'inherit' });
-const M = new WebAssembly.Module(fs.readFileSync(W)); fs.rmSync(T, { recursive: true }); const NOMES = ['NADA', 'POUCO', 'MÉDIO', 'MUITO', 'TUDO', 'SEGUE'], res = {};
+const M = new WebAssembly.Module(fs.readFileSync(W)); fs.rmSync(T, { recursive: true }); const NOMES = ['NADA', 'POUCO', 'MÉDIO', 'MUITO', 'TUDO', 'JUNTO'], res = {};
 for (const n of NIV) {
   const s = { mud: 0, q: 0, fx: 0, ig: 0, som: 0, porF: [0, 0, 0, 0], v: 0 };
   for (let k = 0; k < 45; k++) for (let j = 1; j <= S; j++) {

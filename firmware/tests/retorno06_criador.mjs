@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// RainFM 1.0, pedido 228 (24/12/2026): o criador. REC curto e segurado, sair e voltar, as notas na faixa limpa, KNOB 3 com SEGUE; e o O da FALA.
+// RainFM 1.0, pedido 228 (24/12/2026): o criador. REC curto e segurado, sair e voltar, as notas na faixa limpa, KNOB 3 com JUNTO (SEGUE até a 1.2); e o O da FALA.
 //   node tests/retorno06_criador.mjs [arquivo.wasm]            FM-1
 //   node tests/retorno06_criador.mjs --smk37 [arquivo.wasm]    SMK-37 PRO
 import path from 'path'; import { fileURLToPath } from 'url'; import { Roda } from '../emulador/foto.mjs';
@@ -54,12 +54,12 @@ for (const [nome, vai] of Object.entries(SAIR)) for (const toca of [1, 0]) { con
   { const h = abre(1, -2); h.faixa(0); h.seg('rec'); h.ms(3000); h.sol('rec'); h.nota(2); h.nota(4); h.ms(5000); const a = h.todas() + '', num = h.rod(0); for (let i = 0; i < 3; i++) { h.bt('rec'); h.ms(1200); } volta(h); diz(h.todas() + '' === a && h.rod(0) === num, `com a faixa limpa e tocada por ela, três sorteios: volta a ${num} (${h.rod(0)})`); }
   { const h = new H(), p = h.todas() + ''; h.bt('home'); h.bt('home'); h.ms(700); h.gira('k1', 3); h.ms(1200); h.bt('home'); h.ms(500); diz(h.todas() + '' === p, 'só olhou, sem PLAY: as faixas ficam como estavam antes do criador'); } }
 // ---- 6. KNOB 3
-{ const h = abre(0), v = []; h.gira('k3', -6); for (let i = 0; i < 6; i++) { v.push(h.rod(2)); h.gira('k3', 1); } diz(v.join() === 'NADA,POUCO,MÉDIO,MUITO,TUDO,SEGUE', `KNOB 3: ${v.join(', ')}`); }
+{ const h = abre(0), v = []; h.gira('k3', -6); for (let i = 0; i < 6; i++) { v.push(h.rod(2)); h.gira('k3', 1); } diz(v.join() === 'NADA,POUCO,MÉDIO,MUITO,TUDO,JUNTO', `KNOB 3: ${v.join(', ')}`); }
 { const h = abre(1, -2), a = []; h.ms(7000); for (let i = 0; i < 4; i++) { a.push(h.todas() + ''); h.ms(9500); } diz(new Set(a).size === 1, 'NADA: a volta é sempre a mesma'); }
-// SEGUE: outras notas, outra harmonia nas três; sem SEGUE, só a faixa tocada
+// JUNTO: outras notas, outra harmonia nas três; sem JUNTO, só a faixa tocada
 { const faz = v => { const x = abre(1, v), ref = abre(1, v), m = [0, 0, 0]; x.faixa(2); ref.faixa(2); for (const k of [4, 6, 1, 3]) { x.nota(k, 200); ref.ms(200); ref.ms(80); for (let i = 0; i < 4; i++) { x.ms(400); ref.ms(400); [0, 1, 2].forEach(t => m[t] |= x.passos(t) !== ref.passos(t)); } } return m; };
-  const s = faz(3), n = faz(0); diz(s.every(x => x), `SEGUE: baixo, acorde e solo mudam com as teclas (${s})`); diz(!n[0] && !n[1] && n[2], `em MÉDIO, só a faixa tocada (${n})`);
-  const h = abre(1, 3), r2 = abre(1, 3); for (const x of [h, r2]) { x.faixa(0); x.bt('sel'); x.faixa(2); } const p = h.passos(0); h.nota(4); h.ms(9000); diz(h.passos(0) === p, 'SEGUE: a faixa travada com SEL não segue'); }
+  const s = faz(3), n = faz(0); diz(s.every(x => x), `JUNTO: baixo, acorde e solo mudam com as teclas (${s})`); diz(!n[0] && !n[1] && n[2], `em MÉDIO, só a faixa tocada (${n})`);
+  const h = abre(1, 3), r2 = abre(1, 3); for (const x of [h, r2]) { x.faixa(0); x.bt('sel'); x.faixa(2); } const p = h.passos(0); h.nota(4); h.ms(9000); diz(h.passos(0) === p, 'JUNTO: a faixa travada com SEL não segue'); }
 // ---- 7. a FALA: a tecla do NO diz O
 { const h = new H(); h.m.e.emu_motor(0, 5, 11); h.bt('fx'); h.ms(2500); const forma = n => { h.m.midi(0x90, n, 100); h.ms(450); const t = h.m.tela().slice(); h.m.midi(0x80, n, 0); h.ms(3500); let s = 0; for (let y = 146; y < 172; y++) for (let x = 40; x < 200; x++) s += t[y * 240 + x] === 0xffff; return s; }; const o = forma(53), no = forma(66), lo = forma(65), mo = forma(54); diz(o > 0 && no === o && lo !== o && mo !== o, `FALA: o fá sustenido do meio escreve O, como o fá grave (${o}, ${no}); LO e MO ficam (${lo}, ${mo})`); }
 console.log(ruim ? `${ruim} FALHAS` : 'tudo certo'); process.exit(ruim ? 1 : 0);

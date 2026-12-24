@@ -1,4 +1,4 @@
-# RainFM 1.2 no SMK-37 PRO: o que cada controle faz
+# RainFM 1.21 no SMK-37 PRO: o que cada controle faz
 
 Vale o nome impresso no teclado. Entre parênteses, o botão do FM-1 que faz o mesmo.
 

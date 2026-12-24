@@ -10,7 +10,7 @@
  *   cri_quadro()               uma vez por volta do laço. Desligado: volta na primeira linha
  *   cri_tecla(t, nota, on)     chamado por seq.c input_on, input_off e drum_input (na interrupção do som). A tecla soa sempre na hora; com a
  *                              música tocando, a nota fica na faixa escolhida, no passo mais perto, a cada volta (cri_m, até 32). Com
- *                              VARIA em SEGUE, baixo, acorde e solo também vão atrás dela, um compasso por nota (cri_recebe). Travada
+ *                              VARIA em JUNTO, baixo, acorde e solo também vão atrás dela, um compasso por nota (cri_recebe). Travada
  *                              com SEL, gravando ou com ARP: só soa. Na faixa que a pessoa editou, gravou ou limpou, soma aos passos dela
  *   cri_tira(faixa)            tira as notas da pessoa dessa faixa
  *   cri_trava(faixa)           trava / destrava. Travada, a faixa não muda mais
@@ -62,8 +62,8 @@ static struct {
     uint32_t semente;
     int8_t oit[NPART];                     /* a oitava de cada faixa, -2 a 2: OCT- e OCT+ */
 } cri_estado;
-enum { VA_NADA, VA_POUCO, VA_MEDIO, VA_MUITO, VA_TUDO, VA_SEGUE, VA_N };
-static uint8_t cri_varia = VA_MEDIO;       /* quanto a música muda sozinha a cada volta (cri_evolui); MÉDIO é o da página. SEGUE: MÉDIO, e atrás das teclas */
+enum { VA_NADA, VA_POUCO, VA_MEDIO, VA_MUITO, VA_TUDO, VA_JUNTO, VA_N };
+static uint8_t cri_varia = VA_MEDIO;       /* quanto a música muda sozinha a cada volta (cri_evolui); MÉDIO é o da página. JUNTO: MÉDIO, e atrás das teclas */
 
 typedef struct {
     uint16_t masc, pcs, solo;              /* notas da escala, do acorde, e as que o solo pode usar (um bit por semitom) */
@@ -86,7 +86,7 @@ static struct cri_s {
     uint32_t hf[4];                        /* a soma dos passos em cri_para */
     uint8_t fx[3][9], fx0[3][9];           /* os efeitos da faixa agora, e como o som os trouxe: diferente (ou 255), a pessoa mexeu, e fica */
     cri_casa_t casas[8];
-    uint8_t usr[8][4], nusr[8], casa;      /* VARIA em SEGUE: as notas da pessoa, por casa; a última casa que recebeu */
+    uint8_t usr[8][4], nusr[8], casa;      /* VARIA em JUNTO: as notas da pessoa, por casa; a última casa que recebeu */
     uint8_t des[3][CRI_P];                 /* os desenhos de baixo, acorde e solo desta volta */
     cri_linha_t lin[16];
     uint8_t nlin, temp[16];
@@ -98,7 +98,7 @@ static volatile uint8_t cri_aw, cri_ar;
 #define CRI_NP 8u
 typedef struct { uint8_t lugar, nota, dura, vel; } cri_minha_t;                 /* uma nota da pessoa: passo | faixa << 6, sem a oitava da faixa; vel: no tambor, LV_* */
 static cri_minha_t cri_m[CRI_NM], cri_p[CRI_NP];                                /* as que ficaram na música; as que ainda não: apertadas (dura 0) ou o passo delas não passou */
-static uint32_t cri_pa[CRI_NP];                                                 /* .. em que passo, contado do PLAY */
+static uint32_t cri_pa[CRI_NP + 1u];                                            /* .. em que passo, contado do PLAY */
 static uint8_t cri_mn, cri_pn;
 #define CRI_SOM_N __builtin_offsetof(track_t, v)                                           /* (os dois pedaços de track_t que fazem a música: core.h) */
 #define CRI_NOTAS_N (__builtin_offsetof(track_t, lk_n) - __builtin_offsetof(track_t, step))
@@ -476,6 +476,8 @@ CRI uint32_t cri_quebra(uint32_t i)                                             
 CRI int cri_toca(uint32_t t, uint32_t i)
 {
     uint32_t r = 0;
+    if (t < NPART && CRI_NUSR(i / cri_casa()))                                  /* VARIA em JUNTO: onde a pessoa tocou, as três respondem */
+        return 1;
     while ((cri.ordem >> 2u * r & 3u) != t)                                     /* a ordem de entrada: 0 baixo, 1 acorde, 2 solo */
         r++;
     if (cri_quebra(i) >> t & 1u)
@@ -704,15 +706,17 @@ CRI void cri_des_bateria(void)
     }
 }
 #if CANTO
-/* a melodia de quem canta: colcheias de um ritmo do compasso, A A B A como a letra, em passos pequenos; respira no fim de cada dois compassos */
+/* a melodia de quem canta: frases com pausa. O ritmo é um para a pergunta e outro para a resposta, e dura duas voltas; em que meios compassos
+ * ela canta muda a cada volta (com VARIA em NADA ou POUCO, fica) */
 CRI void cri_des_canto(void)
 {
-    static const uint8_t RIT[8] = {0x55, 0x35, 0x6D, 0x2D, 0x17, 0x5B, 0x37, 0x49};                /* bit 0: a primeira colcheia */
+    static const uint8_t RIT[8] = {0x15, 0x35, 0x49, 0x2D, 0x17, 0x25, 0x0D, 0x53};                /* bit 0: a primeira colcheia */
+    static const uint8_t FRASE[8] = {0x33, 0xCC, 0x37, 0xF0, 0x73, 0x3C, 0x13, 0x6C};              /* bit 0: o primeiro meio compasso */
     static const int8_t GR[8] = {0, 1, 2, 0, -1, 2, 1, 3};
-    uint32_t i, x = cri_sorte(cri.semF[2], 4100u + cri.ideia[2]);
+    uint32_t i, s = cri.semF[2] + cri.ideia[2], x = cri_sorte(s, 4100u + (cri.arc >> 1)), y = FRASE[cri_sorte(s, 4200u + cri.arc) & 7u];
     for (i = 0; i < CV; i++) {
-        uint32_t c = i / CB, k = i % CB, b = c == 2u, m = RIT[x >> (b ? 3 : 0) & 7u];
-        cri.des[2][i] = (uint8_t)(c & 1u && k > 13u ? SO_VAZIO : !(k & 1u) && m >> (k >> 1) & 1u ? SO_ZERO + GR[(x >> (b ? 9 : 6)) + (k >> 1) * (1u + (x >> 12 & 1u) * 2u) & 7u] : SO_SEGURA);
+        uint32_t k = i % CB, b = i >= CV / 2u && x >> 13 & 1u, m = RIT[x >> (b ? 3 : 0) & 7u];
+        cri.des[2][i] = (uint8_t)(!(y >> i / (CB / 2u) & 1u) ? SO_VAZIO : !(k & 1u) && m >> (k >> 1) & 1u ? SO_ZERO + GR[(x >> (b ? 9 : 6)) + (k >> 1) * (1u + (x >> 12 & 1u) * 2u) & 7u] : SO_SEGURA);
     }
 }
 #endif
@@ -1017,65 +1021,30 @@ CRI uint32_t cri_soma(const step_t *s)
         h = h * 16777619u ^ p[i];
     return h;
 }
-/* as notas que seguram até o passo i, menos `menos` */
-CRI uint32_t cri_cadeia(const step_t *b, uint32_t i, uint32_t menos, uint8_t *o)
+/* a nota da pessoa no lugar do que a faixa tocava ali, só nos passos ini..ate: nada fica por baixo dela, e ela segura até a nota seguinte se a que
+ * saiu segurava. junto: é mais uma de um acorde que a pessoa tocou de uma vez. No tambor, as peças somam */
+CRI void cri_soma_minha(const cri_minha_t *m, step_t *b, uint32_t ini, uint32_t ate, uint32_t junto)
 {
-    uint32_t k, n = 0;
-    while (i-- && b[i].time == ST_TIE)
-        ;
-    for (k = 0; i < CRI_P && b[i].time == ST_NOTE && k < b[i].n && k < 4u; k++)
-        if (b[i].note[k] != menos)
-            o[n++] = b[i].note[k];
-    return n;
-}
-__attribute__((noinline)) CRI void cri_seguem(step_t *s, const uint8_t *o, uint32_t n)                    /* um passo em que n notas só continuam (nenhuma: pausa) */
-{
-    memset(s, 0, sizeof *s);
-    memcpy(s->note, o, n);
-    s->n = (uint8_t)n;
-    s->flags = (uint8_t)(((1u << n) - 1u) * SF_CONT0);
-    s->time = n ? ST_NOTE : ST_REST;
-}
-/* a nota da pessoa por cima do que a faixa toca, só nos passos ini..ate. O que já segurava ali continua (POLY) ou cede o lugar (MONO) */
-CRI void cri_soma_minha(const cri_minha_t *m, step_t *b, uint32_t ini, uint32_t ate)
-{
-    uint32_t t = m->lugar >> 6, a = m->lugar & 63u, j, k, poli = trk[t & 3u].p[P_VOICE] == V_POLY, nota;
-    uint8_t o[4];
+    uint32_t t = m->lugar >> 6, a = m->lugar & 63u, j;
+    uint8_t nota;
     if (t == TRK_DRUM) {
         if (a >= ini && a < ate)
             dstep_set((dstep_t *)(void *)&b[a], m->nota, m->vel, 0);
         return;
     }
-    nota = (uint32_t)clamp(m->nota + 12 * cri_estado.oit[t], 0, 127);
-    for (j = a; j < CV && j <= a + m->dura; j++) {
+    nota = (uint8_t)clamp(m->nota + 12 * cri_estado.oit[t], 0, 127);
+    for (j = a; j < ate && j < a + m->dura; j++) {
         step_t *s = &b[j];
-        if (j < ini || j >= ate)
+        if (j < ini)
             continue;
-        if (j == a + m->dura) {                                                 /* aqui ela acaba, e as outras seguem */
-            if (s->time == ST_TIE)
-                cri_seguem(s, o, poli ? cri_cadeia(b, j, nota, o) : 0u);
-            return;
-        }
-        if (j > a && s->time != ST_NOTE) {
-            s->time = ST_TIE;
-            continue;
-        }
-        if (j == a && (!poli || s->time != ST_NOTE)) {
-            k = poli && s->time == ST_TIE ? cri_cadeia(b, j, nota, o) : 0u;
-            cri_seguem(s, o, k < 4u ? k : 3u);
-        }
-        for (k = 0; k < s->n && s->note[k] != nota; k++)
-            ;
-        if (j > a && (!poli || k == 4u || k < s->n))
-            return;                                                             /* outra nota da faixa começa: a dela manda */
-        k = k > 3u ? 3u : k;
-        s->n = (uint8_t)(k < s->n ? s->n : k + 1u);
-        s->note[k] = (uint8_t)nota;
-        s->flags = (uint8_t)(j > a ? s->flags | SF_CONT(k) : s->flags & ~SF_CONT(k));
-        s->lvl &= (uint8_t)~(3u << 2u * k);
-        s->time = ST_NOTE;
-        if (j == a && m->vel > s->vel)
-            s->vel = m->vel;
+        if (j > a)
+            cri_poe(s, ST_TIE);
+        else if (!junto || s->time != ST_NOTE) {
+            cri_poe_nota(s, &nota, 1, LV_NORM, 0);
+            if (m->vel > s->vel)
+                s->vel = m->vel;
+        } else if (s->n < 4u)
+            s->note[s->n++] = nota;
     }
 }
 __attribute__((noinline)) CRI void cri_passos(uint32_t t, step_t *b, uint32_t ini, uint32_t ate)
@@ -1092,9 +1061,9 @@ __attribute__((noinline)) CRI void cri_passos(uint32_t t, step_t *b, uint32_t in
     for (; t < NPART && ini < ate; ini++)                                       /* OCT- e OCT+ no criador: a faixa inteira muda de oitava */
         for (uint32_t k = 0; k < b[ini].n && k < 4u; k++)
             b[ini].note[k] = (uint8_t)(b[ini].note[k] + 12 * cri_estado.oit[t]);
-    for (uint32_t k = 0; k < cri_mn; k++)
+    for (uint32_t k = 0; k < cri_mn; k++)                                       /* (as de um acorde estão seguidas na lista) */
         if (cri_m[k].lugar >> 6 == t)
-            cri_soma_minha(&cri_m[k], b, de, ate);
+            cri_soma_minha(&cri_m[k], b, de, ate, k && cri_m[k - 1u].lugar == cri_m[k].lugar);
 }
 CRI void cri_dela(uint32_t m) { cri_estado.sua |= (uint8_t)(m & ~(uint32_t)cri_estado.trava); cri_estado.trava |= (uint8_t)m; cri_estado.nova |= (uint8_t)m; }     /* as faixas m são da pessoa agora */
 CRI void cri_escreve(uint32_t t, uint32_t ini, uint32_t ate)
@@ -1145,7 +1114,7 @@ __attribute__((noinline)) CRI void cri_evolui(void)                             
     if (v < VA_MEDIO)
         b = v && cri.escrita & 1u ? b : 0u;                                     /* POUCO: uma faixa, volta sim, volta não */
     else if ((x >> 4) % 100u < 45u || v == VA_MUITO)
-        b |= 1u << (t + 1u + (x >> 12) % 3u & 3u);                              /* MÉDIO e SEGUE: uma ou duas, outra ideia */
+        b |= 1u << (t + 1u + (x >> 12) % 3u & 3u);                              /* MÉDIO e JUNTO: uma ou duas, outra ideia */
     if (v == VA_MUITO || v == VA_TUDO)                                          /* MUITO: três, com o desenho principal também; TUDO: as quatro, do zero */
         for (b = v == VA_TUDO ? 15u : 15u ^ b & 1u << t, q = 0; q < NTRK; q++)
             if (b & livre & 1u << q)
@@ -1319,7 +1288,7 @@ CRI void cri_mostra(void)                                                       
         trk[t].p[P_SCALE] = cri.esc;
     }
 }
-/* VARIA em SEGUE, uma tecla: baixo, acorde e solo vão atrás dela, na primeira casa que ainda não começou, e assim ficam nas voltas seguintes.
+/* VARIA em JUNTO, uma tecla: baixo, acorde e solo vão atrás dela, na primeira casa que ainda não começou, e assim ficam nas voltas seguintes.
  * junto: outra ainda está apertada (é um acorde) */
 CRI void cri_recebe(uint32_t nota, uint32_t junto)
 {
@@ -1349,12 +1318,19 @@ CRI int cri_minha_a(uint32_t t)                                                 
 __attribute__((noinline)) CRI void cri_fica(uint32_t i)
 {
     cri_minha_t m = cri_p[i];
-    uint32_t t = m.lugar >> 6, k, n = CV;
+    uint32_t t = m.lugar >> 6, k, j, n = CV, ac = (cri_pa[i] << 2 | t) + 1u, junto = ac == cri_pa[CRI_NP];                 /* (cri_pa[CRI_NP]: a última que ficou; outra igual é do mesmo acorde) */
     step_t b[CRI_P];
     for (cri_pn--, k = i; k < cri_pn; k++)
         cri_p[k] = cri_p[k + 1u], cri_pa[k] = cri_pa[k + 1u];
     if (!cri_minha_a(t))
         return;
+    cri_pa[CRI_NP] = ac;
+    if (cri_varia == VA_JUNTO && t < NPART) {                                   /* perto do que ela tocou, na escala e no ritmo da faixa */
+        k = m.lugar & 63u;
+        m.nota = (uint8_t)cri_perto(cri.casas[k / cri_casa()].masc, m.nota);
+        if (trk[t].step[k].time != ST_NOTE)
+            m.lugar &= (uint8_t)~1u;
+    }
     if (t < NPART)
         m.nota = (uint8_t)clamp(m.nota - 12 * cri_estado.oit[t], 0, 127);
     if (cri_estado.sua >> t & 1u) {                                             /* a faixa é da pessoa: a nota soma aos passos dela, e EDIT + OCT- desfaz, */
@@ -1367,17 +1343,17 @@ __attribute__((noinline)) CRI void cri_fica(uint32_t i)
         cri_estado.nova = 1;
         goto soma;
     }
-    for (k = 0; k < cri_mn && (cri_m[k].lugar != m.lugar || cri_m[k].nota != m.nota); k++)
-        ;
+    for (k = j = 0; j < cri_mn; j++)                                            /* saem as dela que estavam debaixo desta (no tambor, só a mesma peça) */
+        if (cri_m[j].lugar >> 6 != t || (t < NPART ? junto || (uint32_t)(cri_m[j].lugar - m.lugar) >= m.dura : cri_m[j].lugar != m.lugar || cri_m[j].nota != m.nota))
+            cri_m[k++] = cri_m[j];
     if (k == CRI_NM)                                                            /* cheia: sai a mais antiga */
         for (k = 0; k + 1u < CRI_NM; k++)
             cri_m[k] = cri_m[k + 1u];
-    else if (k == cri_mn)
-        cri_mn++;
     cri_m[k] = m;
+    cri_mn = (uint8_t)(k + 1u);
 soma:
     memcpy(b, trk[t].step, sizeof b);
-    cri_soma_minha(&m, b, 0, n);
+    cri_soma_minha(&m, b, 0, n, junto);
     fm1_irq_off();
     memcpy(trk[t].step, b, sizeof b);
     fm1_irq_on();
@@ -1398,7 +1374,7 @@ CRI void cri_teclas(uint32_t toca)                                              
             if (i < cri_pn)
                 cri_p[i].dura = (uint8_t)clamp((int32_t)(d - cri_pa[i]), 1, 16);
         } else if (cri_pn < CRI_NP) {
-            if (cri_varia == VA_SEGUE && e >> 14 < NPART) {
+            if (cri_varia == VA_JUNTO && e >> 14 < NPART) {
                 for (i = 0; i < cri_pn && cri_p[i].dura; i++)                   /* (outra ainda apertada: é um acorde) */
                     ;
                 cri_recebe(e & 127u, i < cri_pn);
@@ -1431,7 +1407,7 @@ CRI int cri_tira(uint32_t t)                                                    
         return 0;
     cri_mn = (uint8_t)n;
     cri_escreve(t, 0, CV);
-    if (cri_varia == VA_SEGUE)
+    if (cri_varia == VA_JUNTO)
         cri_esquece();
     cri_estado.mudou++;
     return 1;
@@ -1845,7 +1821,7 @@ CRI void cri_varia_gira(int32_t d)                                              
 {
     uint32_t antes = cri_varia;
     cri_varia = (uint8_t)clamp(cri_varia + d, 0, VA_N - 1);
-    if (antes == VA_SEGUE && cri_varia != antes && cri_estado.ligado)
+    if (antes == VA_JUNTO && cri_varia != antes && cri_estado.ligado)
         cri_esquece();                                                          /* a harmonia volta a ser a do estilo */
 }
 
